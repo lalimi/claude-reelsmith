@@ -118,6 +118,20 @@ def deep_merge(base, over):
     return out
 
 
+CLIP_KEYS = ("in", "clean", "erase", "frost", "crop", "loop", "zoom", "x", "y", "fit")
+
+
+def variant(base, v):
+    """A variant = base + overrides. When it swaps a part's clip, settings tied to the old clip
+    (in-point, erase boxes, crop, …) are not inherited."""
+    b = copy.deepcopy(base)
+    for part in ("setup", "punch"):
+        new = v.get(f"{part}.clip") or (v.get(part) or {}).get("clip")
+        if new and new != b[part].get("clip"):
+            for k in CLIP_KEYS: b[part].pop(k, None)
+    return deep_merge(b, v)
+
+
 def resolve(job, p):
     p = Path(os.path.expanduser(str(p)))
     q = p if p.is_absolute() else job / p
@@ -380,7 +394,7 @@ def main():
     job = Path(a[1]).resolve(); only = a[a.index("--only") + 1] if "--only" in a else None
     base = json.loads((job / "meme.json").read_text())
     variants = base.pop("variants", []) or []
-    todo = [base] + [deep_merge(base, v) for v in variants]
+    todo = [base] + [variant(base, v) for v in variants]
     tmp = Path(tempfile.mkdtemp(prefix="meme_"))
     try:
         for cfg in todo:
