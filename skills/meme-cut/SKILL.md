@@ -43,7 +43,11 @@ Set `setup.dur` so the setup shows the best 3–5 s of the clip and `track.drop`
 }
 ```
 - `text.style`: `classic` (Instagram's own white text with soft shadow, the default look of this trend), `outline` (TikTok), `box` / `box-dark` (plates, for busy backgrounds). `y` is the top of the caption as a share of the height; keep 0.11–0.2 so it clears the Reels header and the face.
-- Per part: `fit` `cover` (fill 9:16), `bars` (horizontal film scene with black bars, caption goes in the bar automatically), `blur` (blurred fill); `zoom`, `x`, `y` to reframe; `clean: [[x, y, w, h]]` erases a burned-in caption (source pixels; find them with a frame grab); `audio`: `track`, `own` (the clip's sound, e.g. the meme's scream), `mix`, `mute`; `text_style` / `text_y` / `text_size` override per part.
+- Per part: `fit` `cover` (fill 9:16), `bars` (horizontal film scene with black bars, caption goes in the bar automatically), `blur` (blurred fill); `zoom`, `x`, `y` to reframe; `crop: [x, y, w, h]` cuts the picture out of a letterboxed repost first; `audio`: `track`, `own` (the clip's sound, e.g. the meme's scream), `mix`, `mute`; `text_style` / `text_y` / `text_size` override per part.
+- Old captions burned into a clip (all coordinates in source pixels; find them on a frame grab with a grid, `drawgrid=w=40:h=40`):
+  - `erase: [[x, y, w, h], …]` removes the letters themselves (pixels that stay white in every frame + their shadow) and refills them from around. Clean on walls, shutters, sky; add `"all"` as a 5th item to fill a whole box (an emoji).
+  - When the caption sat over the moving person (a reposted own reel), erasing leaves ghost letters: also add `frost: [y, h]`, a frosted full-width strip over that band, and the new caption is centred on it. Ask for the original clip without text first; it is always cleaner.
+  - `clean: [[x, y, w, h]]` is a quick box blur-out, fine only on flat backgrounds.
 - `punch.hit: "zoom"` gives a quick zoom-out punch on the cut; leave it off for a calmer cut.
 - Every entry in `variants` is a full reel with only those keys changed (dotted keys or nested objects).
 

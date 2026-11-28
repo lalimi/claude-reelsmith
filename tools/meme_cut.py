@@ -17,8 +17,10 @@ meme.json (paths relative to the folder):
   "text":  {"style": "classic", "size": 46, "y": 0.16},
   "variants": [{"name": "calm", "setup.text": "...", "punch.text": "..."}]
 }
-Per part: fit cover|bars|blur, zoom + x/y (framing centre 0..1), clean [[x,y,w,h], ...] (erase burned-in
-captions, source pixels), audio track|own|mix|mute, text_style/text_y/text_size to override "text".
+Per part: crop [x,y,w,h] (cut the picture out of a letterboxed repost first), fit cover|bars|blur, zoom + x/y (framing centre 0..1), erase [[x,y,w,h], ...] (remove a caption
+burned into a reposted clip, letter by letter; add "all" as a 5th item to fill a whole box, e.g. an emoji),
+clean [[x,y,w,h], ...] (quick box blur-out, fine on plain backgrounds; source pixels), frost [y,h] (a frosted
+full-width strip over what is left of an old caption; the new caption is centred on it), audio track|own|mix|mute, text_style/text_y/text_size to override "text".
 track.drop: seconds into the song where the beat drops ("auto" = strongest jump after setup.dur);
 the cut lands exactly on it. Without a track, each part plays its own sound ("audio": "own").
 """
@@ -137,6 +139,92 @@ def lint(cfg):
     return notes
 
 
+
+# ---------------------------------------------------------------- burned-in caption eraser
+def _box(a, r):
+    """Separable box blur (radius r) along axes 0 and 1 via cumulative sums."""
+    import numpy as np
+    for ax in (0, 1):
+        n = a.shape[ax]
+        c = np.cumsum(np.pad(a, [(r + 1, r) if i == ax else (0, 0) for i in range(a.ndim)], mode="edge"), axis=ax)
+        a = (np.take(c, range(2 * r + 1, n + 2 * r + 1), axis=ax) - np.take(c, range(0, n), axis=ax)) / (2 * r + 1)
+    return a
+
+
+def _fill(crop, mask, iters=60):
+    """Fill masked pixels from their surroundings: normalised blur as a start, then harmonic smoothing."""
+    import numpy as np
+    img = crop.astype(np.float32); known = (~mask).astype(np.float32)[..., None]
+    num, den = _box(img * known, 5), _box(known, 5)
+    num, den = _box(num, 5), _box(den, 5)                          # two box passes ≈ a soft tent blur
+    img[mask] = (num / np.maximum(den, 1e-3))[mask]
+    for _ in range(iters):
+        q = np.pad(img, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        avg = (q[:-2, 1:-1] + q[2:, 1:-1] + q[1:-1, :-2] + q[1:-1, 2:]) / 4
+        img[mask] = avg[mask]
+    return img.clip(0, 255).astype(np.uint8)
+
+
+def erase_text(src, t0, dur, rects, out, w, h, grow=4, white=200):
+    """Remove a caption burned into a clip (a reposted reel): inside each rect, pixels that stay white in
+    every frame are letters; grow the mask over their shadow and refill it from the surroundings, frame by frame.
+    A rect with a 5th item "all" is filled entirely (emoji, stickers)."""
+    import numpy as np
+    dec = ["ffmpeg", "-v", "error", "-ss", str(t0), "-t", str(dur), "-i", str(src), "-an", "-vf", f"fps={FPS}",
+           "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    boxes = []
+    for r in rects:
+        x, y, cw, ch = (int(v) for v in r[:4]); m = 14             # margin of context around the rect
+        boxes.append(dict(x=x, y=y, w=cw, h=ch, all=len(r) > 4 and r[4] == "all",
+                          X=max(0, x - m), Y=max(0, y - m), X2=min(w, x + cw + m), Y2=min(h, y + ch + m)))
+    size = w * h * 3
+    # pass 1: which pixels stay white the whole time
+    lo = [None] * len(boxes)
+    with subprocess.Popen(dec, stdout=subprocess.PIPE) as pr:
+        while len(buf := pr.stdout.read(size)) == size:
+            f = np.frombuffer(buf, np.uint8).reshape(h, w, 3)
+            for i, b in enumerate(boxes):
+                lum = f[b["y"]:b["y"] + b["h"], b["x"]:b["x"] + b["w"]].min(axis=2)
+                lo[i] = lum if lo[i] is None else np.minimum(lo[i], lum)
+    masks = []
+    for b, l in zip(boxes, lo):
+        def dilate(c, n):
+            for _ in range(n):
+                q = np.pad(c, 1)
+                c = q[1:-1, 1:-1] | q[:-2, 1:-1] | q[2:, 1:-1] | q[1:-1, :-2] | q[1:-1, 2:] | q[:-2, :-2] | q[2:, 2:] | q[:-2, 2:] | q[2:, :-2]
+            return c
+        core = np.ones((b["h"], b["w"]), bool) if b["all"] else dilate(l >= white, grow)
+        full = np.zeros((b["Y2"] - b["Y"], b["X2"] - b["X"]), bool)
+        full[b["y"] - b["Y"]:b["y"] - b["Y"] + b["h"], b["x"] - b["X"]:b["x"] - b["X"] + b["w"]] = core
+        masks.append(full)
+    # pass 2: refill and re-encode (keeps the clip's own sound)
+    enc = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-",
+           "-ss", str(t0), "-t", str(dur), "-i", str(src), "-map", "0:v", "-map", "1:a?", "-c:v", "libx264", "-crf", "12",
+           "-preset", "fast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", "-shortest", str(out)]
+    with subprocess.Popen(dec, stdout=subprocess.PIPE) as pr, subprocess.Popen(enc, stdin=subprocess.PIPE) as pw:
+        while len(buf := pr.stdout.read(size)) == size:
+            f = np.frombuffer(buf, np.uint8).reshape(h, w, 3).copy()
+            for b, m in zip(boxes, masks):
+                f[b["Y"]:b["Y2"], b["X"]:b["X2"]] = _fill(f[b["Y"]:b["Y2"], b["X"]:b["X2"]], m)
+            pw.stdin.write(f.tobytes())
+        pw.stdin.close()
+    if pw.returncode: sys.exit("meme: erase failed")
+    return out
+
+
+def prepare(job, part, clip, info):
+    """Apply `erase` once (cached in out/cache) and return the clip + info to cut from."""
+    if not part.get("erase"): return clip, info, float(part.get("in", 0))
+    import hashlib
+    key = json.dumps([str(clip), clip.stat().st_mtime, part.get("in", 0), part["dur"], part["erase"]], sort_keys=True)
+    out = job / "out" / "cache" / f"erase_{hashlib.sha1(key.encode()).hexdigest()[:12]}.mp4"
+    if not out.exists():
+        out.parent.mkdir(parents=True, exist_ok=True)
+        print(f"  erasing the burned-in caption from {clip.name} …")
+        erase_text(clip, part.get("in", 0), part["dur"], part["erase"], out, info["w"], info["h"])
+    return out, probe(out), 0.0
+
+
 # ---------------------------------------------------------------- video
 def framing(part, info, idx):
     """Filter chain turning input `idx` into a 1080x1920 30 fps stream for this part."""
@@ -146,6 +234,13 @@ def framing(part, info, idx):
         x, y = max(1, int(x)), max(1, int(y))
         cw, ch = min(int(cw), w - x - 2), min(int(ch), h - y - 2)
         f.append(f"delogo=x={x}:y={y}:w={cw}:h={ch}")
+    if part.get("frost"):                                # frosted strip over what is left of an old caption
+        fy, fh = (int(v) for v in part["frost"][:2]); fh = min(fh, h - fy); fe = max(6, fh // 6)
+        f.append(f"split[fa{idx}][fb{idx}];[fb{idx}]crop={w}:{fh}:0:{fy},boxblur=22:3,eq=brightness=-0.07:saturation=0.85,"
+                 f"format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='255*min(1,min(Y,H-1-Y)/{fe})'[fr{idx}];"
+                 f"[fa{idx}][fr{idx}]overlay=0:{fy}")
+    if part.get("crop"):                                 # keep only the picture of a letterboxed / reposted meme
+        x, y, cw, ch = (int(v) for v in part["crop"]); f.append(f"crop={cw}:{ch}:{x}:{y}"); w, h = cw, ch
     fit, z = part.get("fit", "cover"), float(part.get("zoom", 1.0))
     cx, cy = float(part.get("x", 0.5)), float(part.get("y", 0.5))
     if fit == "cover":
@@ -175,6 +270,9 @@ def text_job(cfg, part, out, top):
     t = {"style": "classic", "size": 46, "y": 0.16, **cfg.get("text", {})}
     for k in ("style", "size", "y", "width", "weight", "anchor"):
         if f"text_{k}" in part: t[k] = part[f"text_{k}"]
+    if part.get("frost") and "text_y" not in part:      # caption centred on the frosted strip
+        fy, fh = part["frost"][:2]; src_h = part.get("_src_h", 1280)
+        t.update(y=(fy + fh / 2) / src_h, anchor="center")
     if part.get("fit") == "bars" and "text_y" not in part and top > 0.08:
         t.update(y=top - 0.012, anchor="bottom")       # caption in the black bar, right above the picture
     return {"out": str(out), "text": part.get("text", ""), **t}
@@ -196,11 +294,15 @@ def build_one(job, cfg, tmp):
     for part, info, c in zip((s, p), infos, clips):
         if float(part.get("in", 0)) + float(part["dur"]) > info["dur"] + 0.05:
             sys.exit(f"meme: {c.name} is {info['dur']:.2f}s long, asked for {part.get('in', 0)}+{part['dur']}s")
+    starts = [0.0, 0.0]
+    for i, part in enumerate((s, p)):
+        clips[i], infos[i], starts[i] = prepare(job, part, clips[i], infos[i])
 
     # inputs: 0 setup, 1 punch, 2 setup caption, 3 punch caption, [4 track]
     args = ["ffmpeg", "-v", "error", "-y"]
-    for part, c in zip((s, p), clips):
-        args += ["-ss", str(part.get("in", 0)), "-t", str(part["dur"]), "-i", str(c)]
+    for part, c, t0 in zip((s, p), clips, starts):
+        args += ["-ss", str(t0), "-t", str(part["dur"]), "-i", str(c)]
+    s["_src_h"], p["_src_h"] = infos[0]["h"], infos[1]["h"]
     vf_s, top_s = framing(s, infos[0], 0); vf_p, top_p = framing(p, infos[1], 1)
     caps = [tmp / f"{name}_cap0.png", tmp / f"{name}_cap1.png"]
     render_captions([text_job(cfg, s, caps[0], top_s), text_job(cfg, p, caps[1], top_p)], tmp)
@@ -243,7 +345,7 @@ def build_one(job, cfg, tmp):
         fc.append(f"anullsrc=r=48000:cl=stereo,atrim=0:{total}[a]")
     else:
         fc.append(f"{''.join(mix)}amix=inputs={len(mix)}:normalize=0:duration=longest,apad,atrim=0:{total},"
-                  f"afade=t=out:st={total - 0.25}:d=0.25,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]")
+                  f"afade=t=out:st={total - 0.25}:d=0.25,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,alimiter=limit=0.84:level=false[a]")
 
     out.parent.mkdir(parents=True, exist_ok=True)
     sh(*args, "-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]", "-t", f"{total:.3f}",
