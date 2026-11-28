@@ -5,6 +5,8 @@ description: The director of a reel made from the creator's own footage — runs
 
 # Reel director
 
+Short meme reels (own clip → cut on the drop → reaction meme, 8–12 s) skip this pipeline: use `meme-cut`.
+
 You are the director. The other skills are the crew: `reel-script` (writer), `footage-scout` (picks clips), `reel-storyboard` (shows the plan before any render), `reel-builder` (editor + motion graphics, `reelsmith build`), `talking-head-edit` (if the person talks to camera), `reel-capcut` (sound pass in CapCut). Your job is the decisions between them and the honest review at the end. Keep the creator's own time to about 10 minutes per reel: they approve the idea, the script and the result; you do the rest.
 
 First run `reelsmith doctor`; if anything is missing, `reelsmith setup`.

@@ -11,6 +11,7 @@ Four beat sequences distilled from viral reels. Beats are abstract; the short it
 | E. "The experiment" (40 s) | you tried something real with stakes and have a result number | payoff number + one-line lesson + template on screen (save); code word = template name; last line loops to the first |
 | F. "Reverse breakdown" (35–45 s) | a famous success everyone admires for the wrong reason | one quotable line + an open question that splits people; no code word (built for sends) |
 | G. "POV scene" (20–28 s, loops) | a moment your audience lives through (first sale, first refund, a parent's reaction) | plug as a scene detail (a "new order" notification); final pose = opening pose |
+| H. "Meme cut" (8–12 s, loops) | a relatable moment from the creator's day + a reaction meme that renames it | punchline caption on the meme; no CTA on screen, the question goes in the caption. Built by `skills/meme-cut` |
 
 ---
 
@@ -83,6 +84,12 @@ Kallaway's "context lean → interjection → snapback" used as a whole script.
 4. **16–22 s** the turn: one true line about the real pain.
 5. **22–26 s** plug inside the scene (a phone notification), no spoken CTA.
 6. **26–28 s** final pose = opening pose, so it loops.
+
+## H. "Meme cut" — setup clip → drop → reaction meme (8–12 s, loops)
+1. **0–4 s** the creator's own clip, calm or ordinary, with a 1–3 line setup caption (a state, a question from others, a promise). *Autumn. No mood.*
+2. **Cut exactly on the music drop.**
+3. **4–10 s** a famous reaction clip with high energy (or a total collapse) and the punchline caption that renames it. *Went to the workout ✨*
+4. Ends mid-energy so the loop restarts on the calm setup. Write 5–8 caption pairs per clip; render 2–3 (`variants`).
 
 ---
 

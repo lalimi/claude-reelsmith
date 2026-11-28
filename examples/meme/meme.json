@@ -1,0 +1,15 @@
+{
+  "name": "spokiy",
+  "setup": {"clip": "src/yoga.mp4", "in": 0, "dur": 3.8,
+            "text": "Йога: знайди свій\nвнутрішній спокій 🧘‍♀️",
+            "clean": [[168, 158, 386, 130]], "audio": "track"},
+  "punch": {"clip": "src/legend.mp4", "in": 0, "dur": 5.5,
+            "text": "Мій внутрішній спокій ✨",
+            "clean": [[90, 156, 540, 52]], "audio": "track", "hit": "zoom"},
+  "track": {"file": "src/track.m4a", "drop": "auto"},
+  "text": {"style": "classic", "size": 44, "y": 0.125},
+  "variants": [
+    {"name": "gayd", "setup.text": "На йозі, а в голові:\n«а раптом хтось\nкупив мій гайд?»", "punch.text": "Глянула телефон після заняття ✨"},
+    {"name": "ponedilok", "setup.text": "Понеділок. 8:00\nДощ, дедлайни, нуль сил", "punch.text": "Я після тренування ✨", "text.style": "outline"}
+  ]
+}

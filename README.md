@@ -19,6 +19,7 @@ You approve an idea and a script. Claude writes it, voices it, picks fresh shots
 | 🗂 **reel-storyboard** | Before any render, shows you the whole edit on one HTML page: a card per scene with a real frame from your clip, on-screen text, the voice line and whether it fits its timing, effects, sound and red flags (private details on screen, the person talking while the voice says something else). Fix it in words, say yes, then it renders. |
 | ✂️ **reel-builder** | The editor + motion designer: one `reel.json` → finished 1080×1920 MP4 with subtitles, cards, effects, music and a −14 LUFS mix. |
 | 🗣 **talking-head-edit** | For videos where you talk to camera: cleans audio, cuts fillers, word-by-word captions, layout changes, UI cards. |
+| 😂 **meme-cut** | Short funny reels: your clip with a setup caption, a hard cut on the music drop, a reaction meme with the punchline (Instagram's own caption look). Writes the jokes, finds the drop, renders 3–5 caption variants at once: `reelsmith meme build`. Meme library: [docs/memes.md](docs/memes.md). |
 | 🔊 **reel-capcut** | Sends the reel to an editable **CapCut** draft with library sound effects on every transition, so you can swap music and sounds by ear. |
 
 **Engine effects** (all keys in `reel.json`, see [docs/effects.md](docs/effects.md)):
