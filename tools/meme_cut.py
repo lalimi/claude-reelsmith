@@ -17,7 +17,7 @@ meme.json (paths relative to the folder):
   "text":  {"style": "classic", "size": 46, "y": 0.16},
   "variants": [{"name": "calm", "setup.text": "...", "punch.text": "..."}]
 }
-Per part: crop [x,y,w,h] (cut the picture out of a letterboxed repost first), fit cover|bars|blur, zoom + x/y (framing centre 0..1), erase [[x,y,w,h], ...] (remove a caption
+Per part: loop N (play a short GIF-like meme N extra times), crop [x,y,w,h] (cut the picture out of a letterboxed repost first), fit cover|bars|blur, zoom + x/y (framing centre 0..1), erase [[x,y,w,h], ...] (remove a caption
 burned into a reposted clip, letter by letter; add "all" as a 5th item to fill a whole box, e.g. an emoji),
 clean [[x,y,w,h], ...] (quick box blur-out, fine on plain backgrounds; source pixels), frost [y,h] (a frosted
 full-width strip over what is left of an old caption; the new caption is centred on it), audio track|own|mix|mute, text_style/text_y/text_size to override "text".
@@ -292,7 +292,7 @@ def build_one(job, cfg, tmp):
     clips = [resolve(job, s["clip"]), resolve(job, p["clip"])]
     infos = [probe(c) for c in clips]
     for part, info, c in zip((s, p), infos, clips):
-        if float(part.get("in", 0)) + float(part["dur"]) > info["dur"] + 0.05:
+        if float(part.get("in", 0)) + float(part["dur"]) > info["dur"] * (1 + int(part.get("loop", 0))) + 0.05:
             sys.exit(f"meme: {c.name} is {info['dur']:.2f}s long, asked for {part.get('in', 0)}+{part['dur']}s")
     starts = [0.0, 0.0]
     for i, part in enumerate((s, p)):
@@ -301,7 +301,8 @@ def build_one(job, cfg, tmp):
     # inputs: 0 setup, 1 punch, 2 setup caption, 3 punch caption, [4 track]
     args = ["ffmpeg", "-v", "error", "-y"]
     for part, c, t0 in zip((s, p), clips, starts):
-        args += ["-ss", str(t0), "-t", str(part["dur"]), "-i", str(c)]
+        args += (["-stream_loop", str(int(part["loop"]))] if part.get("loop") else []) + \
+                ["-ss", str(t0), "-t", str(part["dur"]), "-i", str(c)]
     s["_src_h"], p["_src_h"] = infos[0]["h"], infos[1]["h"]
     vf_s, top_s = framing(s, infos[0], 0); vf_p, top_p = framing(p, infos[1], 1)
     caps = [tmp / f"{name}_cap0.png", tmp / f"{name}_cap1.png"]

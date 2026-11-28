@@ -76,3 +76,15 @@ Film and TV scenes are someone else's footage: keep the meme part ≤ 6 s, let t
 - A hit on the cut instead of a song: vine boom, a whoosh, a reverse hit.
 
 For Ukrainian audiences, skip Russian songs and Russian pop-culture clips even when they trend in template channels.
+
+## Clean GIPHY copies (no captions)
+Download with `curl -o src/<name>.mp4 https://media.giphy.com/media/<id>/giphy.mp4` (silent, 200–480 px wide: use `fit: "bars"`, and `loop` for the very short ones).
+| Clip | GIPHY id | Length | Notes |
+|---|---|---|---|
+| Gatsby toast | `g9582DNuQppxC` | 5.4 s | 480×270, glass up at ~2.5 s |
+| Lamborghini crawl | `JwLnNc3QRZzIA` | 12 s | 450×224, use 2–7 s |
+| Joker stairs dance | `eHRwLGsS6QDViZhp2P` | 2.5 s | 480×480, `loop: 1` |
+| Jim Carrey typing | `13GIgrGdslD9oQ` | 0.8 s | seamless loop, `loop: 5` |
+| Ronaldo celebration | `26vUR4I76C16XbhwA` | 2.9 s | 480×286 |
+| McConaughey chest thump | `gdwJdym3VuXQr5OfAc` | 6.9 s | film logo top-left: `clean: [[16, 12, 118, 48]]` |
+| Kevin's scream (Home Alone) | `d2YWTOsVtuHgOHhC` | 2.7 s | only 280×210, soft when enlarged |
