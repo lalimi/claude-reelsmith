@@ -5,6 +5,8 @@ Usage:
   reelsmith meme new <dir>                 folder + template meme.json
   reelsmith meme build <dir> [--only NAME] render every variant to <dir>/out/<name>.mp4 (+ cover, sheet)
   reelsmith meme drops <audio> [N]         list the N strongest drops (energy jumps) in a track
+  reelsmith meme music <out.wav> --intro guitar|spa|piano|ukulele|none --drop drama|phonk|funk|suspense|reggaeton
+                       [--intro-dur 3.8] [--drop-dur 6.5]   original music, drop exactly at --intro-dur
 
 meme.json (paths relative to the folder):
 {
@@ -412,6 +414,10 @@ def main():
         for jump, t, lvl in find_drops(a[1], top=n):
             print(f"  {t:6.2f}s  +{jump:4.1f}dB  {lvl:5.1f}dB")
         return
+    if cmd == "music":                                   # original calm-intro → drop tracks (tools/meme_music.py)
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import meme_music
+        meme_music.main(a[1:]); return
     if cmd != "build": sys.exit(f"unknown: {cmd}\n{__doc__}")
     job = Path(a[1]).resolve(); only = a[a.index("--only") + 1] if "--only" in a else None
     base = json.loads((job / "meme.json").read_text())
