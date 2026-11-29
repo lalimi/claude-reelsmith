@@ -21,6 +21,9 @@ Per part: loop N (play a short GIF-like meme N extra times), crop [x,y,w,h] (cut
 burned into a reposted clip, letter by letter; add "all" as a 5th item to fill a whole box, e.g. an emoji),
 clean [[x,y,w,h], ...] (quick box blur-out, fine on plain backgrounds; source pixels), frost [y,h] (a frosted
 full-width strip over what is left of an old caption; the new caption is centred on it), audio track|own|mix|mute, text_style/text_y/text_size to override "text".
+Instead of one track, each part can carry its own "music": {"file", "start" (s, or "auto" = the strongest surge,
+default for the punchline), "gain", "fade_in"}: a calm piece under the setup, a loud one from the cut.
+"cut_fx": "boom" adds a low impact on the cut.
 track.drop: seconds into the song where the beat drops ("auto" = strongest jump after setup.dur);
 the cut lands exactly on it. Without a track, each part plays its own sound ("audio": "own").
 """
@@ -356,6 +359,25 @@ def build_one(job, cfg, tmp):
             d = float(part["dur"]); delay = int(cut * 1000) if i else 0
             fc.append(f"[{i}:a]asetpts=PTS-STARTPTS,aresample=48000,atrim=0:{d},afade=t=in:d=0.01,"
                       f"afade=t=out:st={max(0, d - 0.02)}:d=0.02,volume={g},adelay={delay}:all=1[a{i}]"); mix.append(f"[a{i}]")
+    # per-part music: a calm piece under the setup, a loud one from the cut (hard switch on the drop)
+    n_in = 4 + (1 if has_track else 0)
+    for i, part in enumerate((s, p)):
+        m = part.get("music")
+        if not m: continue
+        mpath = resolve(job, m["file"]); d = float(part["dur"])
+        mstart = m.get("start", "auto" if i else 0)
+        if mstart == "auto":                             # the punch starts on the piece's strongest surge
+            found = find_drops(mpath, top=1)
+            mstart = found[0][1] if found else 0.0
+            print(f"  {('setup', 'punchline')[i]} music: {mpath.name} from {mstart:.2f}s (auto)")
+        args += ["-ss", f"{float(mstart):.3f}", "-t", f"{d + 0.1:.3f}", "-i", str(mpath)]
+        fin = float(m.get("fade_in", 0.25 if i == 0 else 0.01))
+        fc.append(f"[{n_in}:a]asetpts=PTS-STARTPTS,aresample=48000,atrim=0:{d},afade=t=in:d={fin},"
+                  f"afade=t=out:st={max(0, d - 0.03)}:d=0.03,volume={float(m.get('gain', 1.0))},"
+                  f"adelay={int(cut * 1000) if i else 0}:all=1[m{i}]"); mix.append(f"[m{i}]"); n_in += 1
+    if cfg.get("cut_fx") == "boom":                      # a low impact right on the cut
+        fc.append(f"aevalsrc=exprs='0.9*sin(2*PI*(38+90*exp(-t*22))*t)*exp(-t*5.5)':s=48000:d=0.7,"
+                  f"aformat=channel_layouts=stereo,adelay={int(cut * 1000)}:all=1[fx]"); mix.append("[fx]")
     if not mix:
         fc.append(f"anullsrc=r=48000:cl=stereo,atrim=0:{total}[a]")
     else:
