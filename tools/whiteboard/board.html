@@ -83,10 +83,53 @@ function addPath(d, color, width, opacity = 1) {
 function el(cls, html) { const e = document.createElement('div'); e.className = 'it ' + cls; e.innerHTML = html || ''; canvas.appendChild(e); return e; }
 function place(e, x, y, rot = 0, s = 1) { e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.transform = `translate(-50%,-50%) rotate(${rot}deg) scale(${s})`; }
 
-const items = [];
+const items = [], byId = {};
+function anchor(a, defSide) {                 // "#id:side" or {id, side, at, gap} → canvas point just outside that element
+  if (Array.isArray(a)) return a;
+  const o = typeof a === 'string' ? (([id, side]) => ({ id: id.slice(1), side }))(a.split(':')) : a;
+  const t = byId[o.id]; if (!t || !t.e) return [0, 0];
+  const side = o.side || defSide, at = o.at ?? .5, gap = o.gap ?? 22, w = t.e.offsetWidth, h = t.e.offsetHeight;
+  const th = (t.it.rot || 0) * Math.PI / 180, cx = t.it.x, cy = t.it.y;
+  let dx = 0, dy = 0;
+  if (side === 'right') { dx = w / 2 + gap; dy = (at - .5) * h; }
+  if (side === 'left') { dx = -w / 2 - gap; dy = (at - .5) * h; }
+  if (side === 'bottom') { dy = h / 2 + gap; dx = (at - .5) * w; }
+  if (side === 'top') { dy = -h / 2 - gap; dx = (at - .5) * w; }
+  if (t.kind === 'text' && (side === 'left' || side === 'right')) dy += h * .06;   // handwriting sits a bit low in its box
+  return [cx + dx * Math.cos(th) - dy * Math.sin(th), cy + dx * Math.sin(th) + dy * Math.cos(th)];
+}
+function build() {
+// pass 1: DOM elements (text, cards, stickers…) so their real size is known
 for (const it of S.items) {
-  const t0 = it.t || 0, d = it.d ?? .6, c = it.color || 'ink', w = it.width || (c === 'red' ? 5 : 4.2);
-  const strokes = [];
+  let e = null; const c = it.color || 'ink';
+  if (it.type === 'text') {
+    e = el('txt' + (it.font === 'marker' ? ' marker' : ''), it.text.replace(/\n/g, '<br>'));
+    e.style.fontSize = (it.size || 56) + 'px'; e.style.color = col(c); e.style.textAlign = it.align || 'center';
+  }
+  if (it.type === 'highlight') { e = el('hl'); e.style.width = it.w + 'px'; e.style.height = it.h + 'px'; e.style.zIndex = 0; }
+  if (it.type === 'pill') { e = el('pill', it.text); e.style.fontSize = (it.size || 46) + 'px'; }
+  if (it.type === 'sticker') {
+    if (it.emoji) { e = el('stk emoji', it.emoji); e.style.fontSize = (it.size || 180) + 'px'; }
+    else { e = el('stk photo', `<img src="${it.img}">`); e.style.width = (it.w || 360) + 'px'; }
+  }
+  if (it.type === 'phone') { e = el('stk phone', `<img src="${it.img}">`); e.style.width = (it.w || 420) + 'px'; }
+  if (it.type === 'card') {
+    const fill = it.value != null ? `<div class="track"><div class="fill"></div></div>` : '';
+    e = el('card', `<div class="lbl">${it.label || ''}</div><div class="big">${it.big || ''}</div>${fill}`);
+    e.style.width = (it.w || 360) + 'px';
+  }
+  if (e) place(e, it.x, it.y, it.rot || 0);
+  const rec = { it, t0: it.t || 0, d: it.d ?? .6, strokes: [], e, kind: it.type };
+  items.push(rec); if (it.id) byId[it.id] = rec;
+}
+// pass 2: ink strokes
+for (const rec of items) {
+  const it = rec.it, c = it.color || 'ink', w = it.width || (c === 'red' ? 5 : 4.2), strokes = rec.strokes;
+  if (it.type === 'arrow') { it.from = anchor(it.from, 'right'); it.to = anchor(it.to, 'left'); }
+  if (it.type === 'underline' && typeof it.under === 'string') {      // underline: "#id" → just under that text
+    const t = byId[it.under.slice(1)], hw = t.e.offsetWidth / 2, y = t.it.y + t.e.offsetHeight * .42;
+    it.from = [t.it.x - hw - 6, y + 2]; it.to = [t.it.x + hw + 6, y - 4];
+  }
   if (it.type === 'line') strokes.push(addPath(smooth(roughLine(it.from, it.to, 2, it.bend || 0)), c, w));
   if (it.type === 'arrow') {
     const pts = roughLine(it.from, it.to, 1.6, it.bend ?? .08); strokes.push(addPath(smooth(pts), c, w));
@@ -115,23 +158,6 @@ for (const it of S.items) {
   }
   if (it.type === 'strike') strokes.push(addPath(smooth(roughLine(it.from, it.to, 1.2, .02)), 'red', it.width || 4.5));
   if (it.type === 'underline') strokes.push(addPath(smooth(roughLine(it.from, it.to, 1.5, .03)), c, w));
-  let e = null;
-  if (it.type === 'text') {
-    e = el('txt' + (it.font === 'marker' ? ' marker' : ''), it.text.replace(/\n/g, '<br>'));
-    e.style.fontSize = (it.size || 56) + 'px'; e.style.color = col(c); e.style.textAlign = it.align || 'center';
-  }
-  if (it.type === 'highlight') { e = el('hl'); e.style.width = it.w + 'px'; e.style.height = it.h + 'px'; e.style.zIndex = 0; }
-  if (it.type === 'pill') { e = el('pill', it.text); e.style.fontSize = (it.size || 46) + 'px'; }
-  if (it.type === 'sticker') {
-    if (it.emoji) { e = el('stk emoji', it.emoji); e.style.fontSize = (it.size || 180) + 'px'; }
-    else { e = el('stk photo', `<img src="${it.img}">`); e.style.width = (it.w || 360) + 'px'; }
-  }
-  if (it.type === 'phone') { e = el('stk phone', `<img src="${it.img}">`); e.style.width = (it.w || 420) + 'px'; }
-  if (it.type === 'card') {
-    const fill = it.value != null ? `<div class="track"><div class="fill"></div></div>` : '';
-    e = el('card', `<div class="lbl">${it.label || ''}</div><div class="big">${it.big || ''}</div>${fill}`);
-    e.style.width = (it.w || 360) + 'px';
-  }
   if (it.type === 'bars') {
     const bw = it.barW || 120, gap = it.gap || 110, x0 = it.x - ((bw + gap) * it.values.length - gap) / 2;
     it.values.forEach((v, i) => {
@@ -141,9 +167,9 @@ for (const it of S.items) {
     });
     strokes.push(addPath(smooth(roughLine([x0 - 40, it.y + 4], [x0 + (bw + gap) * it.values.length + 10, it.y + 4], 1.5)), c, w));
   }
-  if (e) place(e, it.x, it.y, it.rot || 0);
-  items.push({ it, t0, d, strokes, e, kind: it.type });
 }
+}
+
 
 function camAt(t) {
   const K = S.camera; if (!K || !K.length) return { x: W / 2, y: H / 2, z: 1 };
@@ -182,5 +208,5 @@ window.render = t => {
   const s = (S.subs || []).find(x => t >= x.t && t < x.e);
   sub.innerHTML = s ? s.text.replace(/\*(.+?)\*/g, '<span class="mk">$1</span>') : '';
 };
-window.ready = document.fonts.ready.then(() => Promise.all([...document.images].map(i => i.decode().catch(() => {})))).then(() => window.render(0));
+window.ready = Promise.all(['56px Hand', '700 56px Marker'].map(f => document.fonts.load(f, 'Аа Ґґ Її Єє Aa'))).then(build).then(() => document.fonts.ready).then(() => Promise.all([...document.images].map(i => i.decode().catch(() => {})))).then(() => window.render(0));
 </script>

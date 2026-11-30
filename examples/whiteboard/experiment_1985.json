@@ -45,20 +45,14 @@
    "y": 620,
    "text": "Університет Огайо",
    "size": 72,
-   "rot": -2
+   "rot": -2,
+   "id": "title"
   },
   {
    "type": "underline",
    "t": 1.1,
    "d": 0.4,
-   "from": [
-    340,
-    668
-   ],
-   "to": [
-    860,
-    660
-   ]
+   "under": "#title"
   },
   {
    "type": "sticker",
@@ -84,29 +78,31 @@
    "type": "arrow",
    "t": 2.0,
    "d": 0.4,
-   "from": [
-    560,
-    700
-   ],
-   "to": [
-    450,
-    880
-   ],
-   "bend": 0.1
+   "from": {
+    "id": "title",
+    "side": "bottom",
+    "at": 0.3
+   },
+   "to": {
+    "id": "full",
+    "side": "top"
+   },
+   "bend": 0.08
   },
   {
    "type": "arrow",
    "t": 2.2,
    "d": 0.4,
-   "from": [
-    740,
-    700
-   ],
-   "to": [
-    930,
-    880
-   ],
-   "bend": -0.1
+   "from": {
+    "id": "title",
+    "side": "bottom",
+    "at": 0.7
+   },
+   "to": {
+    "id": "disc",
+    "side": "top"
+   },
+   "bend": -0.08
   },
   {
    "type": "card",
@@ -116,7 +112,8 @@
    "w": 320,
    "label": "повна ціна",
    "big": "$15",
-   "rot": -3
+   "rot": -3,
+   "id": "full"
   },
   {
    "type": "card",
@@ -126,7 +123,8 @@
    "w": 320,
    "label": "зі знижкою",
    "big": "$8",
-   "rot": 3
+   "rot": 3,
+   "id": "disc"
   },
   {
    "type": "bars",
@@ -174,13 +172,10 @@
    "type": "arrow",
    "t": 5.2,
    "d": 0.35,
-   "from": [
-    700,
-    1290
-   ],
+   "from": "#often:left",
    "to": [
     600,
-    1235
+    1240
    ],
    "color": "red",
    "bend": 0.15,
@@ -195,7 +190,8 @@
    "text": "ходили частіше",
    "size": 50,
    "color": "red",
-   "rot": -5
+   "rot": -5,
+   "id": "often"
   },
   {
    "type": "text",
@@ -226,7 +222,8 @@
    "y": 1793,
    "text": "шкода витрачених грошей",
    "size": 64,
-   "rot": -1.5
+   "rot": -1.5,
+   "id": "why"
   }
  ],
  "subs": [

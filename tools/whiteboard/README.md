@@ -32,6 +32,10 @@ node tools/whiteboard/render.mjs scene.json stills --stills 1,4,7 # check frames
 - Coordinates are canvas pixels; the camera keyframe `x, y` is the canvas point at the centre of the 1080×1920
   frame and `z` its zoom (1 = canvas pixel per frame pixel). The camera holds, then glides to the next keyframe
   during its last `move` seconds. Keep what matters inside `x ± 540/z`, `y ± 960/z`, and off the subtitle line.
+- Give items an `id` and point arrows at them instead of guessing coordinates: `"from": "#paid:right", "to":
+  "#card:left"` or `{"id": "title", "side": "bottom", "at": 0.3, "gap": 22}`. The renderer measures the real
+  word/card after the fonts load, so the arrow starts just after the word, at its middle, and lands at the
+  middle of the card. `underline` takes `"under": "#id"` the same way.
 - Every item has `t` (appears) and `d` (draw time). Strokes draw on; text writes left to right; stickers and
   cards pop in.
 - Items: `text` {text, size, color ink|red|green|#hex, font hand|marker, rot}, `pill` {text}, `highlight`
