@@ -1,0 +1,186 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- Paper whiteboard scene: hand-drawn ink, red marker, green highlighter, stickers and a moving camera.
+     window.SCENE is injected by render.mjs; window.render(t) draws the state at time t. -->
+<style>
+  @font-face { font-family: Hand; src: url("FONTS/MarckScript-400-cyrillic.woff2") format("woff2"); unicode-range: U+0400-04FF, U+0500-052F, U+2116; }
+  @font-face { font-family: Hand; src: url("FONTS/MarckScript-400-latin.woff2") format("woff2"); }
+  @font-face { font-family: Marker; font-weight: 700; src: url("FONTS/Caveat-700-cyrillic.woff2") format("woff2"); unicode-range: U+0400-04FF, U+0500-052F, U+2116; }
+  @font-face { font-family: Marker; font-weight: 700; src: url("FONTS/Caveat-700-latin.woff2") format("woff2"); }
+  :root { --ink: #27306b; --red: #d4573b; --green: #b4ea7a; --paper: #ecebe8; --ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Noto Sans", Arial, sans-serif; }
+  html, body { margin: 0; overflow: hidden; background: var(--paper); }
+  #view { position: absolute; inset: 0; overflow: hidden; background: var(--paper); }
+  #canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(40,40,60,.13) 1.4px, transparent 1.6px); background-size: 30px 30px; }
+  #ink { position: absolute; inset: 0; overflow: visible; }
+  #ink path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .it { position: absolute; will-change: transform, opacity, clip-path; }
+  .txt { font-family: Hand; white-space: nowrap; line-height: 1.1; transform-origin: 50% 50%; }
+  .txt.marker { font-family: Marker; font-weight: 700; }
+  .hl { background: var(--green); border-radius: 16px; opacity: .9; mix-blend-mode: multiply; }
+  .stk { display: flex; align-items: center; justify-content: center; }
+  .emoji { font-family: "Apple Color Emoji", "Noto Color Emoji"; line-height: 1;
+           filter: drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0 5px 0 #fff) drop-shadow(0 -5px 0 #fff) drop-shadow(0 14px 18px rgba(0,0,0,.22)); }
+  .photo { background: #fff; padding: 12px; border-radius: 6px; box-shadow: 0 16px 34px rgba(0,0,0,.22), 0 2px 6px rgba(0,0,0,.12); }
+  .photo img { display: block; width: 100%; border-radius: 2px; }
+  .phone { background: #111; padding: 14px; border-radius: 46px; box-shadow: 0 22px 44px rgba(0,0,0,.28); }
+  .phone img { display: block; width: 100%; border-radius: 34px; }
+  .card { background: #fff; border-radius: 22px; box-shadow: 0 14px 30px rgba(0,0,0,.14), 0 1px 3px rgba(0,0,0,.1); font-family: var(--ui); color: #111; padding: 26px 30px; box-sizing: border-box; }
+  .card .lbl { font-size: 26px; color: #8a8a8f; font-weight: 600; }
+  .card .big { font-size: 64px; font-weight: 800; letter-spacing: -.02em; margin-top: 4px; }
+  .card .track { height: 16px; border-radius: 10px; background: #ececef; margin-top: 16px; overflow: hidden; }
+  .card .fill { height: 100%; background: #111; border-radius: 10px; width: 0; }
+  .pill { background: #111; color: #fff; font-family: Hand; border-radius: 999px; padding: 6px 26px 10px; white-space: nowrap; }
+  #vignette { position: absolute; inset: 0; pointer-events: none;
+              background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 52%, rgba(0,0,0,.16) 100%); }
+  #sub { position: absolute; left: 60px; right: 60px; text-align: center; color: #151515; font: 700 46px/1.25 var(--ui);
+         text-shadow: 0 0 14px rgba(236,235,232,.9); letter-spacing: -.01em; }   /* dark on paper, like the reference */
+  #sub .mk { background: var(--green); border-radius: 8px; padding: 0 8px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+</style>
+<div id="view">
+  <div id="canvas"><div id="dots"></div><svg id="ink"></svg></div>
+  <div id="vignette"></div>
+  <div id="sub"></div>
+</div>
+<script>
+const S = window.SCENE, W = S.w || 1080, H = S.h || 1920, CW = S.canvas?.w || 2200, CH = S.canvas?.h || 3200;
+document.body.style.width = W + 'px'; document.body.style.height = H + 'px';
+const view = document.getElementById('view'), canvas = document.getElementById('canvas'), ink = document.getElementById('ink');
+canvas.style.width = CW + 'px'; canvas.style.height = CH + 'px';
+ink.setAttribute('width', CW); ink.setAttribute('height', CH); ink.setAttribute('viewBox', `0 0 ${CW} ${CH}`);
+const sub = document.getElementById('sub'); sub.style.top = (S.subY || Math.round(H * 0.64)) + 'px';
+window.DUR = S.dur;
+const COL = { ink: 'var(--ink)', red: 'var(--red)', green: '#5aa83a', black: '#111' };
+const col = c => COL[c] || c || COL.ink;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const outBack = x => { const c = 1.6; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const j = a => (rnd() - .5) * 2 * a;
+
+function smooth(pts) {                        // Catmull-Rom through points → SVG cubic path
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+function roughLine(a, b, wob = 2.2, bend = 0) {
+  const n = 7, pts = [], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, k = Math.sin(Math.PI * u) * bend * L + j(wob);
+    pts.push([a[0] + dx * u + nx * k, a[1] + dy * u + ny * k]);
+  }
+  return pts;
+}
+function addPath(d, color, width, opacity = 1) {
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', d); p.style.stroke = col(color); p.style.strokeWidth = width; p.style.opacity = opacity;
+  ink.appendChild(p); const L = p.getTotalLength(); p.style.strokeDasharray = `${L} ${L}`; p.style.strokeDashoffset = L;
+  return { el: p, L };
+}
+function el(cls, html) { const e = document.createElement('div'); e.className = 'it ' + cls; e.innerHTML = html || ''; canvas.appendChild(e); return e; }
+function place(e, x, y, rot = 0, s = 1) { e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.transform = `translate(-50%,-50%) rotate(${rot}deg) scale(${s})`; }
+
+const items = [];
+for (const it of S.items) {
+  const t0 = it.t || 0, d = it.d ?? .6, c = it.color || 'ink', w = it.width || (c === 'red' ? 5 : 4.2);
+  const strokes = [];
+  if (it.type === 'line') strokes.push(addPath(smooth(roughLine(it.from, it.to, 2, it.bend || 0)), c, w));
+  if (it.type === 'arrow') {
+    const pts = roughLine(it.from, it.to, 1.6, it.bend ?? .08); strokes.push(addPath(smooth(pts), c, w));
+    const e = pts[pts.length - 1], p = pts[pts.length - 2], ang = Math.atan2(e[1] - p[1], e[0] - p[0]), hl = it.head || 26;
+    for (const s of [-1, 1]) strokes.push(addPath(smooth(roughLine(e, [e[0] - hl * Math.cos(ang + s * .45), e[1] - hl * Math.sin(ang + s * .45)], .8)), c, w));
+  }
+  if (it.type === 'box') {
+    const [x, y, bw, bh] = [it.x - it.w / 2, it.y - it.h / 2, it.w, it.h], o = 6;
+    const pts = [[x - o, y + j(3)], [x + bw + o, y + j(3)]].concat(roughLine([x + bw + j(2), y - o], [x + bw + j(2), y + bh + o], 1.5).slice(1))
+      .concat(roughLine([x + bw + o, y + bh + j(3)], [x - o, y + bh + j(3)], 1.5).slice(1)).concat(roughLine([x + j(2), y + bh + o], [x + j(2), y - o * 2], 1.5).slice(1));
+    strokes.push(addPath(smooth(pts), c, w));
+  }
+  if (it.type === 'circle') {
+    const pts = [], a0 = -.35 + j(.2), n = 34, rx = it.rx, ry = it.ry || it.rx;
+    for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI * 2 + .55) * i / n, r = 1 + j(.035); pts.push([it.x + Math.cos(a) * rx * r, it.y + Math.sin(a) * ry * r]); }
+    strokes.push(addPath(smooth(pts), c || 'red', it.width || 4.2));
+  }
+  if (it.type === 'wave') {
+    const pts = [], n = it.n || 46;
+    for (let i = 0; i <= n; i++) { const u = i / n, env = Math.pow(Math.sin(Math.PI * u), .6) * (.45 + .55 * rnd()); pts.push([it.x - it.w / 2 + it.w * u, it.y + (i % 2 ? 1 : -1) * env * it.h / 2]); }
+    strokes.push(addPath(smooth(pts), c, it.width || 3));
+  }
+  if (it.type === 'check') {
+    const s = it.size || 40, x = it.x, y = it.y;
+    strokes.push(addPath(smooth([[x - s * .5, y], [x - s * .15, y + s * .38], [x + s * .6, y - s * .55]]), c, w + .6));
+  }
+  if (it.type === 'strike') strokes.push(addPath(smooth(roughLine(it.from, it.to, 1.2, .02)), 'red', it.width || 4.5));
+  if (it.type === 'underline') strokes.push(addPath(smooth(roughLine(it.from, it.to, 1.5, .03)), c, w));
+  let e = null;
+  if (it.type === 'text') {
+    e = el('txt' + (it.font === 'marker' ? ' marker' : ''), it.text.replace(/\n/g, '<br>'));
+    e.style.fontSize = (it.size || 56) + 'px'; e.style.color = col(c); e.style.textAlign = it.align || 'center';
+  }
+  if (it.type === 'highlight') { e = el('hl'); e.style.width = it.w + 'px'; e.style.height = it.h + 'px'; e.style.zIndex = 0; }
+  if (it.type === 'pill') { e = el('pill', it.text); e.style.fontSize = (it.size || 46) + 'px'; }
+  if (it.type === 'sticker') {
+    if (it.emoji) { e = el('stk emoji', it.emoji); e.style.fontSize = (it.size || 180) + 'px'; }
+    else { e = el('stk photo', `<img src="${it.img}">`); e.style.width = (it.w || 360) + 'px'; }
+  }
+  if (it.type === 'phone') { e = el('stk phone', `<img src="${it.img}">`); e.style.width = (it.w || 420) + 'px'; }
+  if (it.type === 'card') {
+    const fill = it.value != null ? `<div class="track"><div class="fill"></div></div>` : '';
+    e = el('card', `<div class="lbl">${it.label || ''}</div><div class="big">${it.big || ''}</div>${fill}`);
+    e.style.width = (it.w || 360) + 'px';
+  }
+  if (it.type === 'bars') {
+    const bw = it.barW || 120, gap = it.gap || 110, x0 = it.x - ((bw + gap) * it.values.length - gap) / 2;
+    it.values.forEach((v, i) => {
+      const x = x0 + i * (bw + gap), h = v * it.h, y = it.y;
+      const pts = [[x, y], [x + j(2), y - h], [x + bw, y - h + j(2)], [x + bw + j(2), y]];
+      strokes.push(addPath(smooth(roughLine(pts[0], pts[1], 1.2)) + ' ' + smooth(roughLine(pts[1], pts[2], 1.2)).replace('M', 'L') + ' ' + smooth(roughLine(pts[2], pts[3], 1.2)).replace('M', 'L'), i === (it.accent ?? -1) ? 'red' : c, w));
+    });
+    strokes.push(addPath(smooth(roughLine([x0 - 40, it.y + 4], [x0 + (bw + gap) * it.values.length + 10, it.y + 4], 1.5)), c, w));
+  }
+  if (e) place(e, it.x, it.y, it.rot || 0);
+  items.push({ it, t0, d, strokes, e, kind: it.type });
+}
+
+function camAt(t) {
+  const K = S.camera; if (!K || !K.length) return { x: W / 2, y: H / 2, z: 1 };
+  if (t <= K[0].t) return K[0];
+  for (let i = 0; i < K.length - 1; i++) {
+    const a = K[i], b = K[i + 1];
+    if (t <= b.t) {                            // hold at a, then glide to b during the last `move` seconds before b.t
+      const mv = Math.min(b.move ?? (b.t - a.t), b.t - a.t), u = ease(clamp((t - (b.t - mv)) / Math.max(.001, mv)));
+      return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: (a.z || 1) + ((b.z || 1) - (a.z || 1)) * u };
+    }
+  }
+  return K[K.length - 1];
+}
+
+window.render = t => {
+  const c = camAt(t), z = c.z || 1, drift = Math.sin(t * .7) * 3;
+  canvas.style.transform = `translate(${W / 2 - c.x * z + drift}px, ${H / 2 - c.y * z + Math.cos(t * .5) * 3}px) scale(${z})`;
+  for (const o of items) {
+    const p = clamp((t - o.t0) / o.d), shown = t >= o.t0;
+    if (o.strokes.length) {
+      const total = o.strokes.reduce((s, k) => s + k.L, 0); let acc = 0;
+      for (const k of o.strokes) { const local = clamp((p * total - acc) / k.L); k.el.style.strokeDashoffset = k.L * (1 - local); acc += k.L; }
+    }
+    if (!o.e) continue;
+    const it = o.it;
+    if (o.kind === 'text' || o.kind === 'highlight') {
+      o.e.style.opacity = shown ? 1 : 0;
+      o.e.style.clipPath = `inset(-20% ${(1 - ease(p)) * 100}% -20% -5%)`;
+    } else {
+      const q = clamp((t - o.t0) / .32), s = shown ? .6 + .4 * outBack(q) : .6;
+      o.e.style.opacity = shown ? clamp(q * 2) : 0;
+      place(o.e, it.x, it.y + (1 - clamp(q)) * 30, (it.rot || 0) * (shown ? 1 : 0), s);
+      if (o.kind === 'card' && it.value != null) o.e.querySelector('.fill').style.width = (ease(clamp((t - o.t0 - .3) / (it.fillD || 1))) * it.value * 100) + '%';
+    }
+  }
+  const s = (S.subs || []).find(x => t >= x.t && t < x.e);
+  sub.innerHTML = s ? s.text.replace(/\*(.+?)\*/g, '<span class="mk">$1</span>') : '';
+};
+window.ready = document.fonts.ready.then(() => Promise.all([...document.images].map(i => i.decode().catch(() => {})))).then(() => window.render(0));
+</script>

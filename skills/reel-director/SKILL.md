@@ -45,6 +45,8 @@ Once beats, clips and effects are chosen (sections 3–5), show the creator the 
 | Punch-ins (digital zoom) | `punch` | The accent word of a sentence (automatic) |
 | Zoom-through / whip transitions | `in: zoom` / `in: whip` | 4–6 key cuts: into a new chapter, into the product, into the ending |
 
+| Paper whiteboard | `tools/whiteboard` (rendered clip) | Explaining a mechanism, a study, a pipeline: hand-drawn diagram on paper, the camera glides from idea to idea; board subtitles dark with a green marker word |
+
 Not built into the engine yet (fine to do by hand in an editor): couch wall, UI world, phone mockup, green screen, paper cut, vertigo (dolly zoom), chart grow (exists in older per-reel pages).
 
 Restraint: one motion language per reel (same accent colour, same easing, same transition family). If two effects compete on screen, cut one. No repeated white flashes on cuts.
