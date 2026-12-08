@@ -12,7 +12,7 @@ Usage:
   --capcut  also render a no-subtitles video and a music track without SFX for the CapCut draft
   --lint    only the retention checks (first seconds, pace, CTA length, voice pace, subtitles; plus the
             rendered out/reel.mp4 if it exists), no frames or render. Evidence: docs/retention.md
-reel.json format: skills/reel-builder/SKILL.md"""
+reel.json format: docs/reel-json.md (checked before anything renders; `reelsmith check`)"""
 import difflib, hashlib, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 import numpy as np
@@ -24,6 +24,7 @@ sys.path.insert(0, str(ENGINE))
 sys.path.insert(0, str(ROOT / "skills/talking-head-edit/prep"))
 from common import load_wav, snap                       # noqa: E402
 import music                                            # noqa: E402
+from check import check                                 # noqa: E402
 
 FPS, W, H = 30, 1080, 1920
 
@@ -381,7 +382,11 @@ def report(job, tips):
 # ---------------------------------------------------------------- main
 def main():
     job = Path(sys.argv[1]).expanduser().resolve(); flags = set(sys.argv[2:])
-    spec = json.load(open(job / "reel.json")); (job / "out").mkdir(exist_ok=True)
+    spec = json.load(open(job / "reel.json"))
+    errors, notes = check(spec, job)                    # format v1: docs/reel-json.md
+    for n in notes: print("reel.json ·", n)
+    if errors: sys.exit("reel.json has errors, nothing was rendered:\n" + "\n".join("  ✗ " + e for e in errors))
+    (job / "out").mkdir(exist_ok=True)
     warn = []
 
     # footage timeline

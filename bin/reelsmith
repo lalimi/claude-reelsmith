@@ -19,6 +19,8 @@ reelsmith — reels from your own footage (Claude Code plugin)
   reelsmith new <reel-dir>            start a reel folder from the template
   reelsmith sheet <clip>... [-o dir]  contact sheets (10 frames per clip) to pick moments
   reelsmith voice <reel-dir> [n]      pull the n newest ElevenLabs takes into <reel-dir>/vo/
+  reelsmith check <reel-dir>... [--no-files]
+                                      check reel.json (format v1) without rendering anything
   reelsmith build <reel-dir> [--stills] [--capcut]
                                       render the reel (--stills = fast preview + safe-zone QA sheet)
   reelsmith meme new|build|drops ...   meme cut: your clip + setup caption, cut on the drop, reaction meme
@@ -50,6 +52,7 @@ case "$cmd" in
   sheet) need_py; "$PY" "$ROOT/tools/contact_sheet.py" "$@" ;;
   meme) PYX="$PY"; [ -x "$PYX" ] || PYX=python3; "$PYX" "$ROOT/tools/meme_cut.py" "$@" ;;   # stdlib only, numpy optional
   voice) need_py; "$PY" "$ROOT/engine/pull_vo.py" "$@" ;;
+  check) python3 "$ROOT/engine/check.py" "$@" ;;
   build) need_py; "$PY" "$ROOT/engine/build.py" "$@" ;;
   stills)
     dir="$(cd "${1:?reel dir}" && pwd)"; mkdir -p "$dir/stills"

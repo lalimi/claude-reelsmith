@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/lalimi/claude-reelsmith/blob/main/docs/reel.schema.json",
+  "title": "reelsmith reel.json, format version 1",
+  "description": "One reel: footage segments, voice-over, cards and effects. Reference: docs/reel-json.md",
+  "type": "object",
+  "required": ["segments"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {"type": "string"},
+    "version": {"const": 1, "description": "Format version. Omitted = 1."},
+    "lang": {"type": "string", "description": "Whisper language of the voice-over (uk, en, ...). Omitted = auto-detect."},
+    "vo": {
+      "type": "object", "required": ["file"],
+      "properties": {
+        "file": {"type": "string"},
+        "offset": {"type": "number", "minimum": 0},
+        "speed": {"type": "number", "exclusiveMinimum": 0},
+        "gaps": {"type": "array", "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}}
+      }
+    },
+    "script": {"type": "string"},
+    "hook": {
+      "type": "object",
+      "properties": {
+        "tag": {"type": "string"}, "lines": {"$ref": "#/$defs/lines"}, "out": {"$ref": "#/$defs/time"},
+        "at": {"$ref": "#/$defs/times"}, "size": {"type": "number"}, "top": {"type": "number"}
+      }
+    },
+    "end": {
+      "type": "object", "required": ["from"],
+      "properties": {
+        "from": {"$ref": "#/$defs/time"}, "lines": {"$ref": "#/$defs/lines"}, "lines_at": {"$ref": "#/$defs/times"},
+        "sub": {"type": "string"}, "sub_at": {"$ref": "#/$defs/time"}, "handle": {"type": "string"}, "handle_at": {"$ref": "#/$defs/time"}
+      }
+    },
+    "cover": {"$ref": "#/$defs/span"},
+    "cover_t": {"type": "number", "minimum": 0},
+    "stamps": {
+      "type": "array",
+      "items": {"oneOf": [
+        {"type": "object", "required": ["seg", "text"], "properties": {"seg": {"type": ["string", "array"]}, "text": {"type": "string"}}},
+        {"type": "array", "minItems": 3, "maxItems": 3}
+      ]}
+    },
+    "punch": {"oneOf": [{"const": "auto"}, {"$ref": "#/$defs/ranges"}]},
+    "subs": {"oneOf": [{"const": "auto"}, {"type": "array", "items": {"type": "array", "minItems": 3, "maxItems": 3}}]},
+    "subs_words": {"type": "integer", "minimum": 1},
+    "subs_from": {"$ref": "#/$defs/time"},
+    "subs_until": {"$ref": "#/$defs/time"},
+    "subs_skip": {"$ref": "#/$defs/ranges"},
+    "segments": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/segment"}},
+    "caption": {"type": "string"},
+    "music": {"type": ["string", "null"], "description": "\"synth\", a path to an audio file, or null."},
+    "music_gain": {"type": "number", "minimum": 0},
+    "colors": {"type": "object", "properties": {"accent": {"type": "string"}, "cream": {"type": "string"}, "ink": {"type": "string"}}},
+    "doodles": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["kind", "at"],
+        "properties": {
+          "kind": {"enum": ["text", "circle", "underline", "strike", "arrow"]},
+          "at": {"$ref": "#/$defs/time"}, "to": {"$ref": "#/$defs/time"}
+        }
+      }
+    },
+    "glass": {"$ref": "#/$defs/span"},
+    "checklist": {"$ref": "#/$defs/span"},
+    "orbit": {"$ref": "#/$defs/span"},
+    "wall": {"$ref": "#/$defs/spans"},
+    "type": {"$ref": "#/$defs/spans"},
+    "counter": {"$ref": "#/$defs/spans"},
+    "timeline": {"$ref": "#/$defs/spans"},
+    "sfx": {
+      "type": "array",
+      "items": {"type": "object", "required": ["name", "t"], "properties": {"name": {"type": "string"}, "t": {"type": "number"}, "vol": {"type": "number"}, "dur": {"type": "number"}}}
+    }
+  },
+  "$defs": {
+    "time": {
+      "description": "Seconds, or \"@word\" / \"@word#2\" / \"@word+0.3\": the moment that script word is spoken.",
+      "oneOf": [{"type": "number", "minimum": 0}, {"type": "string", "pattern": "^@.+"}]
+    },
+    "times": {"type": "array", "items": {"$ref": "#/$defs/time"}},
+    "ranges": {"type": "array", "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"$ref": "#/$defs/time"}}},
+    "lines": {"type": "array", "items": {"type": "string"}},
+    "span": {
+      "type": "object", "required": ["from", "to"],
+      "properties": {"from": {"$ref": "#/$defs/time"}, "to": {"$ref": "#/$defs/time"}}
+    },
+    "spans": {"oneOf": [{"$ref": "#/$defs/span"}, {"type": "array", "items": {"$ref": "#/$defs/span"}}]},
+    "segment": {
+      "type": "object", "required": ["id", "dur"],
+      "oneOf": [{"required": ["clip"]}, {"required": ["img"]}, {"required": ["board"]}],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "clip": {"type": "string"}, "img": {"type": "string"}, "board": {"type": "string"},
+        "board_subs": {"type": "boolean"},
+        "dur": {"type": "number", "exclusiveMinimum": 0},
+        "ss": {"type": "number", "minimum": 0},
+        "crop": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+        "pos": {"type": "number", "minimum": 0, "maximum": 1},
+        "rate": {"type": "number", "exclusiveMinimum": 0},
+        "cut": {"type": "boolean"},
+        "in": {"enum": ["", "zoom", "whip"]},
+        "look": {"enum": ["", "memory", "bw", "burst", "board"]},
+        "move": {"enum": ["push", "tilt-up", "pull-out", "none"]},
+        "date": {"type": "string"}
+      }
+    }
+  }
+}

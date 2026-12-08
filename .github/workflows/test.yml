@@ -1,0 +1,40 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: System tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Node + Chromium
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Python
+        run: pip install "numpy>=1.26"
+      - name: reel.json format
+        run: |
+          python3 -m unittest discover -v tests
+          python3 engine/check.py examples/*/reel.json --no-files
+      - name: Smoke build (generated clips + whiteboard)
+        run: tests/smoke.sh "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-output
+          path: |
+            ${{ runner.temp }}/smoke/out/qa_sheet.jpg
+            ${{ runner.temp }}/smoke/out/reel.mp4
+          if-no-files-found: ignore

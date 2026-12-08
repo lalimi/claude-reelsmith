@@ -63,11 +63,12 @@ The director asks a few questions, shows you a script to approve, then a storybo
 ```bash
 reelsmith new reels/launch          # folder + template reel.json
 reelsmith sheet reels/launch/src/*  # contact sheets to pick moments
+reelsmith check reels/launch          # instant reel.json check (the build runs it too)
 reelsmith build reels/launch --stills   # fast preview + safe-zone QA sheet
 reelsmith build reels/launch        # final MP4, cover.jpg, caption.txt in reels/launch/out/
 ```
 
-Real examples: [`examples/chernetka/reel.json`](examples/chernetka/reel.json) (17 segments, Ukrainian) and [`examples/demo-en/reel.json`](examples/demo-en/reel.json) (the English demo: typewriter, timeline, counter, doodles). Footage not included.
+Real examples: [`examples/chernetka/reel.json`](examples/chernetka/reel.json) (17 segments, Ukrainian) and [`examples/demo-en/reel.json`](examples/demo-en/reel.json) (the English demo: typewriter, timeline, counter, doodles). Footage not included. The `reel.json` format (version 1) is documented in [docs/reel-json.md](docs/reel-json.md).
 
 ## How it works
 
