@@ -31,14 +31,27 @@
   .card .track { height: 16px; border-radius: 10px; background: #ececef; margin-top: 16px; overflow: hidden; }
   .card .fill { height: 100%; background: #111; border-radius: 10px; width: 0; }
   .pill { background: #111; color: #fff; font-family: Hand; border-radius: 999px; padding: 6px 26px 10px; white-space: nowrap; }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .app .tile { display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 24%; background: #fff;
+               box-shadow: 0 16px 30px rgba(0,0,0,.18), 0 2px 5px rgba(0,0,0,.12), inset 0 0 0 1px rgba(0,0,0,.05); }
+  .app .tile img { width: 100%; height: 100%; object-fit: cover; }
+  .app .tile .glyph { font: 800 1em/1 var(--ui); letter-spacing: -.03em; }
+  .app .tile .emoji2 { font-family: "Apple Color Emoji", "Noto Color Emoji"; line-height: 1; }
+  .app .name { font-family: Hand; color: var(--ink); white-space: nowrap; }
+  .stack { width: 0; height: 0; }
+  .stack .photo { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; }
+  .dof { position: absolute; left: 0; right: 0; pointer-events: none; }
+  #dofT { top: 0; -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 25%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 25%, transparent 100%); }
+  #dofB { bottom: 0; -webkit-mask-image: linear-gradient(to top, #000 0%, #000 25%, transparent 100%); mask-image: linear-gradient(to top, #000 0%, #000 25%, transparent 100%); }
   #vignette { position: absolute; inset: 0; pointer-events: none;
-              background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 52%, rgba(0,0,0,.16) 100%); }
+              background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 58%, rgba(0,0,0,.09) 100%); }
   #sub { position: absolute; left: 60px; right: 60px; text-align: center; color: #151515; font: 700 46px/1.25 var(--ui);
          text-shadow: 0 0 14px rgba(236,235,232,.9); letter-spacing: -.01em; }   /* dark on paper, like the reference */
   #sub .mk { background: var(--green); border-radius: 8px; padding: 0 8px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 </style>
 <div id="view">
   <div id="canvas"><div id="dots"></div><svg id="ink"></svg></div>
+  <div id="dofT" class="dof"></div><div id="dofB" class="dof"></div>
   <div id="vignette"></div>
   <div id="sub"></div>
 </div>
@@ -50,6 +63,45 @@ canvas.style.width = CW + 'px'; canvas.style.height = CH + 'px';
 ink.setAttribute('width', CW); ink.setAttribute('height', CH); ink.setAttribute('viewBox', `0 0 ${CW} ${CH}`);
 const sub = document.getElementById('sub'); sub.style.top = (S.subY || Math.round(H * 0.64)) + 'px';
 window.DUR = S.dur;
+const DOF = S.dof ?? 5;                       // px of blur at the top and bottom edges (shallow depth of field); 0 = off
+for (const [id, h] of [['dofT', S.dofTop ?? .2], ['dofB', S.dofBottom ?? .17]]) {
+  const d = document.getElementById(id); d.style.height = Math.round(H * h) + 'px';
+  if (DOF) d.style.backdropFilter = d.style.webkitBackdropFilter = `blur(${DOF}px)`; else d.style.display = 'none';
+}
+// Pen-drawn icons: SVG path data in a 100×100 box, one stroke per subpath, drawn on in order.
+const ICONS = {
+  mic: 'M38,15 a12,12 0 0 1 24,0 v30 a12,12 0 0 1 -24,0 Z M38,27 h9 M38,35 h9 M26,44 a24,24 0 0 0 48,0 M50,68 v14 M36,84 h28',
+  scissors: 'M30,72 m-10,0 a10,10 0 1 0 20,0 a10,10 0 1 0 -20,0 M70,72 m-10,0 a10,10 0 1 0 20,0 a10,10 0 1 0 -20,0 M36,64 L70,14 M64,64 L30,14',
+  clock: 'M84,50 a34,34 0 1 1 -68,0 a34,34 0 1 1 68,0 M50,28 V50 L65,60',
+  cloud: 'M28,72 h46 a15,15 0 0 0 0,-30 a21,21 0 0 0 -39,-6 a15,15 0 0 0 -7,36 Z',
+  airdrop: 'M38,44 a12,12 0 1 1 24,0 M27,50 a24,24 0 1 1 46,0 M17,56 a35,35 0 1 1 66,0 M50,50 L38,86 H62 Z',
+  phone: 'M34,8 h32 a8,8 0 0 1 8,8 v68 a8,8 0 0 1 -8,8 h-32 a8,8 0 0 1 -8,-8 v-68 a8,8 0 0 1 8,-8 Z M44,16 h12',
+  laptop: 'M20,22 h60 v42 h-60 Z M8,72 h84 l-7,9 h-70 Z',
+  play: 'M34,22 L78,50 L34,78 Z',
+  pause: 'M38,24 v52 M62,24 v52',
+  doc: 'M28,10 h30 l16,16 v64 h-46 Z M58,10 v16 h16 M38,44 h26 M38,56 h26 M38,68 h18',
+  folder: 'M10,28 h28 l8,8 h44 v46 h-80 Z',
+  star: 'M50,10 L60,38 L90,38 L66,56 L75,86 L50,68 L25,86 L34,56 L10,38 L40,38 Z',
+  heart: 'M50,84 C18,62 10,44 20,30 C30,16 48,20 50,34 C52,20 70,16 80,30 C90,44 82,62 50,84 Z',
+  bulb: 'M38,64 C24,54 24,32 36,22 C48,12 66,18 70,32 C74,46 64,56 62,64 Z M40,72 h20 M43,80 h14',
+  user: 'M62,32 a12,12 0 1 1 -24,0 a12,12 0 1 1 24,0 M22,86 C24,58 76,58 78,86',
+  chat: 'M14,20 h72 v44 h-42 l-18,16 v-16 h-12 Z',
+  camera: 'M12,32 h20 l6,-10 h24 l6,10 h20 v48 h-76 Z M64,56 a14,14 0 1 1 -28,0 a14,14 0 1 1 28,0',
+  lock: 'M26,46 h48 v40 h-48 Z M36,46 v-12 a14,14 0 0 1 28,0 v12',
+  search: 'M64,42 a20,20 0 1 1 -40,0 a20,20 0 1 1 40,0 M58,58 L84,84',
+  mail: 'M12,26 h76 v50 h-76 Z M12,26 L50,56 L88,26',
+  bolt: 'M58,8 L26,56 H48 L42,92 L76,40 H54 Z',
+  coin: 'M84,50 a34,34 0 1 1 -68,0 a34,34 0 1 1 68,0 M58,38 C54,30 40,31 41,40 C42,50 60,47 59,58 C58,68 44,69 40,61 M50,26 v48',
+  music: 'M42,76 a9,8 0 1 1 -1,-2 V26 l36,-10 v52 M77,68 a9,8 0 1 1 -1,-2 M42,38 l35,-10',
+  video: 'M10,28 h56 v44 h-56 Z M66,42 L90,30 V70 L66,58',
+  gear: 'M66,50 a16,16 0 1 1 -32,0 a16,16 0 1 1 32,0 M50,12 v12 M50,76 v12 M12,50 h12 M76,50 h12 M23,23 l9,9 M68,68 l9,9 M77,23 l-9,9 M32,68 l-9,9',
+  eye: 'M8,50 C28,22 72,22 92,50 C72,78 28,78 8,50 Z M60,50 a10,10 0 1 1 -20,0 a10,10 0 1 1 20,0',
+  calendar: 'M14,22 h72 v64 h-72 Z M14,38 h72 M32,12 v18 M68,12 v18',
+  chart: 'M14,86 h74 M24,84 v-24 M42,84 v-40 M60,84 v-30 M78,84 v-56',
+  money: 'M8,30 h84 v42 h-84 Z M58,51 a8,10 0 1 1 -16,0 a8,10 0 1 1 16,0 M18,40 v22 M82,40 v22',
+  home: 'M14,48 L50,16 L86,48 M24,40 v46 h52 v-46 M42,86 v-24 h16 v24',
+  rocket: 'M50,8 C68,24 70,52 62,72 H38 C30,52 32,24 50,8 Z M38,58 L24,74 L38,72 M62,58 L76,74 L62,72 M44,80 L50,92 L56,80 M58,38 a8,8 0 1 1 -16,0 a8,8 0 1 1 16,0',
+};
 const COL = { ink: 'var(--ink)', red: 'var(--red)', green: '#5aa83a', black: '#111' };
 const col = c => COL[c] || c || COL.ink;
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -113,6 +165,19 @@ for (const it of S.items) {
     else { e = el('stk photo', `<img src="${it.img}">`); e.style.width = (it.w || 360) + 'px'; }
   }
   if (it.type === 'phone') { e = el('stk phone', `<img src="${it.img}">`); e.style.width = (it.w || 420) + 'px'; }
+  if (it.type === 'app') {                    // app-icon tile: {img | emoji | glyph, bg, color, size, label}
+    const sz = it.size || 150, inner = it.img ? `<img src="${it.img}">` : it.emoji ? `<span class="emoji2" style="font-size:${sz * .62}px">${it.emoji}</span>`
+      : `<span class="glyph" style="font-size:${sz * (it.glyph?.length > 2 ? .3 : .44)}px;color:${it.color || '#111'}">${it.glyph || ''}</span>`;
+    e = el('stk app', `<div class="tile" style="width:${sz}px;height:${sz}px;background:${it.bg || '#fff'}">${inner}</div>` +
+      (it.label ? `<div class="name" style="font-size:${it.labelSize || Math.round(sz * .3)}px">${it.label}</div>` : ''));
+  }
+  if (it.type === 'stack') {                  // fanned photos: {imgs[], w, spread}; they land one by one
+    const w = it.w || 340, n = it.imgs.length, sp = it.spread ?? 7;
+    e = el('stack', it.imgs.map((src, i) => {
+      const k = i - (n - 1) / 2;
+      return `<div class="photo" data-r="${(k * sp + j(1.5)).toFixed(2)}" data-x="${(k * w * .07).toFixed(1)}" data-y="${(-Math.abs(k) * 6).toFixed(1)}" style="width:${w}px"><img src="${src}"></div>`;
+    }).join(''));
+  }
   if (it.type === 'card') {
     const fill = it.value != null ? `<div class="track"><div class="fill"></div></div>` : '';
     e = el('card', `<div class="lbl">${it.label || ''}</div><div class="big">${it.big || ''}</div>${fill}`);
@@ -145,7 +210,7 @@ for (const rec of items) {
   if (it.type === 'circle') {
     const pts = [], a0 = -.35 + j(.2), n = 34, rx = it.rx, ry = it.ry || it.rx;
     for (let i = 0; i <= n; i++) { const a = a0 + (Math.PI * 2 + .55) * i / n, r = 1 + j(.035); pts.push([it.x + Math.cos(a) * rx * r, it.y + Math.sin(a) * ry * r]); }
-    strokes.push(addPath(smooth(pts), c || 'red', it.width || 4.2));
+    strokes.push(addPath(smooth(pts), it.color || 'red', it.width || 4.2));
   }
   if (it.type === 'wave') {
     const pts = [], n = it.n || 46;
@@ -155,6 +220,20 @@ for (const rec of items) {
   if (it.type === 'check') {
     const s = it.size || 40, x = it.x, y = it.y;
     strokes.push(addPath(smooth([[x - s * .5, y], [x - s * .15, y + s * .38], [x + s * .6, y - s * .55]]), c, w + .6));
+  }
+  if (it.type === 'icon') {                   // {name | svg, size, color, width, rot}
+    const d = it.svg || ICONS[it.name]; if (!d) { console.error('unknown icon ' + it.name); continue; }
+    const sz = it.size || 160, k = sz / 100, rot = (it.rot ?? j(4)).toFixed(2);
+    for (const part of d.split(/(?=M)/)) {
+      const s = addPath(part.trim(), c, (it.width || 4.2) / k);
+      s.el.setAttribute('transform', `translate(${it.x - sz / 2},${it.y - sz / 2}) rotate(${rot},${sz / 2},${sz / 2}) scale(${k})`);
+      strokes.push(s);
+    }
+  }
+  if (it.type === 'cross') {                  // red X over something: {x, y, size}
+    const h = (it.size || 200) / 2;
+    strokes.push(addPath(smooth(roughLine([it.x - h, it.y - h], [it.x + h, it.y + h], 2, .03)), it.color || 'red', it.width || 5.5));
+    strokes.push(addPath(smooth(roughLine([it.x + h, it.y - h * .95], [it.x - h * .95, it.y + h], 2, -.03)), it.color || 'red', it.width || 5.5));
   }
   if (it.type === 'strike') strokes.push(addPath(smooth(roughLine(it.from, it.to, 1.2, .02)), 'red', it.width || 4.5));
   if (it.type === 'underline') strokes.push(addPath(smooth(roughLine(it.from, it.to, 1.5, .03)), c, w));
@@ -177,7 +256,8 @@ function camAt(t) {
   for (let i = 0; i < K.length - 1; i++) {
     const a = K[i], b = K[i + 1];
     if (t <= b.t) {                            // hold at a, then glide to b during the last `move` seconds before b.t
-      const mv = Math.min(b.move ?? (b.t - a.t), b.t - a.t), u = ease(clamp((t - (b.t - mv)) / Math.max(.001, mv)));
+      const mv = Math.min(b.move ?? (b.t - a.t), b.t - a.t), f = b.float ?? S.float ?? .12;   // float: share of the move spent creeping during the hold
+      const u = f * clamp((t - a.t) / Math.max(.001, b.t - a.t)) + (1 - f) * ease(clamp((t - (b.t - mv)) / Math.max(.001, mv)));
       return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: (a.z || 1) + ((b.z || 1) - (a.z || 1)) * u };
     }
   }
@@ -195,6 +275,15 @@ window.render = t => {
     }
     if (!o.e) continue;
     const it = o.it;
+    if (o.kind === 'stack') {
+      o.e.style.left = it.x + 'px'; o.e.style.top = it.y + 'px';
+      [...o.e.children].forEach((ph, i) => {
+        const q = clamp((t - o.t0 - i * (it.gap ?? .12)) / .3), on = t >= o.t0 + i * (it.gap ?? .12);
+        ph.style.opacity = on ? clamp(q * 2) : 0;
+        ph.style.transform = `translate(-50%,-50%) translate(${ph.dataset.x}px,${+ph.dataset.y + (1 - q) * 40}px) rotate(${ph.dataset.r}deg) scale(${on ? .7 + .3 * outBack(q) : .7})`;
+      });
+      continue;
+    }
     if (o.kind === 'text' || o.kind === 'highlight') {
       o.e.style.opacity = shown ? 1 : 0;
       o.e.style.clipPath = `inset(-20% ${(1 - ease(p)) * 100}% -20% -5%)`;

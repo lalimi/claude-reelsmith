@@ -81,6 +81,7 @@ A complete real example (Ukrainian, 61 s, 17 segments, every effect below) is in
 - **in**: `"zoom"` (outgoing shot rushes in with blur, new one lands from a zoom) or `"whip"` (fast blurred slide, no black edges). Use on 4–6 key cuts, not every cut.
 - **look**: `""` warm film · `"memory"` faded zoom-through fly-in for photo montages (`date` adds an orange camera date stamp) · `"bw"` black and white (music muffles) · `"burst"` grey → colour bloom (music opens up).
 - **move**: `push` (default slow push-in) · `tilt-up` · `pull-out` · `none`.
+- **board**: `{"id": "W", "board": "boards/pipeline.json", "dur": 6.5}` instead of `clip` = a paper-whiteboard segment (hand-drawn diagram, camera gliding over it; scene format in `tools/whiteboard/README.md`). Item and camera times count from the segment start, or use `"@word"` anchors on the voice-over. Rendered and cached in `boards/` during the build; the reel's subtitles turn ink + green marker over it. Long boards are fine (8–25 s): the drawing itself is the visual change.
 
 ### Sound and colour
 - **music**: `"synth"` (a generated lo-fi bed shaped by the looks — fine as a placeholder, creators usually prefer a real track), a path to an audio file you have the rights to, or `null`. Original clip sound is never used.

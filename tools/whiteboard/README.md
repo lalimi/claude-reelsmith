@@ -10,6 +10,9 @@ node tools/whiteboard/render.mjs scene.json board.mp4            # video
 node tools/whiteboard/render.mjs scene.json stills --stills 1,4,7 # check frames first
 ```
 
+Inside a reel, use it as a segment (`"board": "boards/x.json"` in `reel.json`) and `reelsmith build` renders it in
+place, with `"@word"` times on the voice-over. Example: `examples/whiteboard/pipeline.json`.
+
 ## scene.json
 
 ```json
@@ -44,4 +47,14 @@ node tools/whiteboard/render.mjs scene.json stills --stills 1,4,7 # check frames
   gap, accent}, `card` {label, big, value 0..1 for a progress bar, w}, `sticker` {emoji, size | img, w}, `phone`
   {img, w}.
 - `subs`: `*word*` gets the green marker.
+- Pen-drawn icons, drawn stroke by stroke: `icon` {name, size, color, width, rot} or {svg: "M…"} for your own
+  100×100 path. Names: mic, scissors, clock, cloud, airdrop, phone, laptop, play, pause, doc, folder, star, heart,
+  bulb, user, chat, camera, lock, search, mail, bolt, coin, music, video, gear, eye, calendar, chart, money, home,
+  rocket. `cross` {x, y, size} is a red X over something ("not this anymore").
+- `app` {img | emoji | glyph, bg, color, size, label}: an app-icon tile with a shadow and a handwritten name under it
+  (ElevenLabs, Claude, Gemini…). Use the real icon as `img` when you have it, else a glyph on its brand colour.
+- `stack` {imgs[], w, spread, gap}: fanned photos that land one by one ("400 videos from the iPhone").
+- Scene options: `dof` (default 5) blurs the top and bottom edges like a shallow-focus camera, 0 = off;
+  `float` (default 0.12) keeps the camera creeping toward the next keyframe while it holds, so the board never
+  freezes; set it per keyframe too.
 - Fonts: Marck Script (handwriting) and Caveat (marker), both with Cyrillic, from `engine/fonts/` (SIL OFL).
