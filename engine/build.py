@@ -235,6 +235,32 @@ def frames(job, seg):
     return len(list(out.glob("*.jpg")))
 
 
+BOARD = ROOT / "tools" / "whiteboard"
+
+
+def board(job, seg, toks):
+    """Render a paper-whiteboard segment ("board": "boards/x.json") to an MP4 the segment then uses as its clip.
+    Item/camera times are seconds from the segment start, or "@word" anchors on the voice-over."""
+    src = resolve(job, seg["board"]); scene = json.load(open(src))
+    scene["dur"] = seg["dur"]; scene["subs"] = scene.get("subs") if seg.get("board_subs") else []   # the reel's own subtitles run on top
+    rel = lambda v: round(anchor(toks, v) - seg["t0"], 3) if isinstance(v, str) and v.startswith("@") else v
+    for it in scene.get("items", []):
+        it["t"] = rel(it.get("t", 0))
+        for k in ("img",):
+            if it.get(k) and not re.match(r"^(https?|file|data):", it[k]): it[k] = str(resolve(src.parent, it[k]))
+        if it.get("imgs"): it["imgs"] = [str(resolve(src.parent, x)) for x in it["imgs"]]
+    for c in scene.get("camera", []): c["t"] = rel(c["t"])
+    if any(isinstance(v, str) for v in [i["t"] for i in scene.get("items", [])] + [c["t"] for c in scene.get("camera", [])]):
+        sys.exit(f"board {seg['board']}: \"@word\" times need a voice-over with a script")
+    out = job / "boards" / f"{seg['id']}.mp4"; out.parent.mkdir(exist_ok=True)
+    key = json.dumps(scene, sort_keys=True, ensure_ascii=False) + "".join(str((BOARD / f).stat().st_mtime) for f in ("board.html", "render.mjs"))
+    if not fresh(out, key):
+        tmp = out.with_suffix(".json"); tmp.write_text(json.dumps(scene, ensure_ascii=False))
+        print(f"board {seg['id']}: rendering {seg['dur']} s …")
+        sh("node", BOARD / "render.mjs", tmp, out); mark(out, key)
+    return out
+
+
 def masks(job, seg):
     """Vision person masks for a segment's frames (alpha PNGs) + head positions, cached with the frames."""
     src, out = job / "frames" / seg["id"], job / "frames" / (seg["id"] + "_m")
@@ -295,7 +321,8 @@ def lint(spec, segs, words, subs, punch, dur):
     if hook and re.search(r"comment|напиши|коментар", " ".join(hook.get("lines", [])), re.I):
         tips.append("code-word CTA inside the hook: put the CTA after the payoff")
     cuts = [x["t0"] for x in segs[1:]]
-    ev = sorted(set([0.0] + cuts + [p[0] for p in punch] + [d["at"] for d in spec.get("doodles") or []]
+    drawn = [round(s["t0"] + k * 2.0, 2) for s in segs if s.get("board") for k in range(int(s["dur"] // 2.0) + 1)]   # a board keeps drawing
+    ev = sorted(set([0.0] + cuts + drawn + [p[0] for p in punch] + [d["at"] for d in spec.get("doodles") or []]
                     + [w["from"] + i * w.get("every", 0.3) for w in walls(spec) for i in range(len(w["items"]))]
                     + [t for k in ("glass", "checklist") if spec.get(k) for t in (spec[k].get("at") or [])]
                     + [spec[k]["from"] for k in ("glass", "checklist", "orbit", "cover") if spec.get(k)]
@@ -361,11 +388,11 @@ def main():
     segs, t0 = [], 0.0
     for s in spec["segments"]:
         s = dict(s); s["t0"] = round(t0, 4); t0 += s["dur"]; segs.append(s)
+        if s.get("board"): s.setdefault("look", "board"); s.setdefault("move", "none"); continue   # rendered once the voice is timed
         if "--lint" in flags: continue
         s["n"] = frames(job, s)
         if s.get("cut"): s["head"] = masks(job, s)
     dur = round(t0, 3)
-    print(f"frames: {len(segs)} segments, {dur} s")
 
     # voice -> words -> subtitles / punch
     voice, toks, words = None, [], []
@@ -378,6 +405,11 @@ def main():
             toks, ratio = align(script_tokens(spec["script"]), words)
             print(f"script ↔ voice: {ratio:.0%} of words matched")
             if ratio < 0.7: warn.append("the script differs a lot from the voice-over: check the text (or set \"lang\")")
+    for s in segs:                                                     # paper-whiteboard segments
+        if s.get("board") and "--lint" not in flags:
+            s["clip"], s["ss"] = str(board(job, s, toks)), 0
+            s["n"] = frames(job, s)
+    print(f"frames: {len(segs)} segments, {dur} s")
     for k in ("hook", "end", "doodles", "glass", "checklist", "cover", "wall", "orbit", "type", "counter", "timeline"):   # "@word" times -> seconds
         if spec.get(k): spec[k] = anchors(toks, spec[k], k if k == "doodles" else None)
     for L in (spec["timeline"] if isinstance(spec.get("timeline"), list) else [spec["timeline"]] if spec.get("timeline") else []):

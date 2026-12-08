@@ -11,6 +11,8 @@ Four beat sequences distilled from viral reels. Beats are abstract; the short it
 | E. "The experiment" (40 s) | you tried something real with stakes and have a result number | payoff number + one-line lesson + template on screen (save); code word = template name; last line loops to the first |
 | F. "Reverse breakdown" (35–45 s) | a famous success everyone admires for the wrong reason | one quotable line + an open question that splits people; no code word (built for sends) |
 | G. "POV scene" (20–28 s, loops) | a moment your audience lives through (first sale, first refund, a parent's reaction) | plug as a scene detail (a "new order" notification); final pose = opening pose |
+| H. "Meme cut" (8–12 s, loops) | a relatable moment from the creator's day + a reaction meme that renames it | punchline caption on the meme; no CTA on screen, the question goes in the caption. Built by `skills/meme-cut` |
+| I. "The video is the proof" (75–150 s) | a how-to or a mechanism the video itself can demonstrate on the viewer (made by the method, or triggering the effect it explains) | low-pressure close ("hope it helps, not selling anything") with a twist; product earlier as a "by the way" |
 
 ---
 
@@ -83,6 +85,25 @@ Kallaway's "context lean → interjection → snapback" used as a whole script.
 4. **16–22 s** the turn: one true line about the real pain.
 5. **22–26 s** plug inside the scene (a phone notification), no spoken CTA.
 6. **26–28 s** final pose = opening pose, so it loops.
+
+## H. "Meme cut" — setup clip → drop → reaction meme (8–12 s, loops)
+1. **0–4 s** the creator's own clip, calm or ordinary, with a 1–3 line setup caption (a state, a question from others, a promise). *Autumn. No mood.*
+2. **Cut exactly on the music drop.**
+3. **4–10 s** a famous reaction clip with high energy (or a total collapse) and the punchline caption that renames it. *Went to the workout ✨*
+4. Ends mid-energy so the loop restarts on the calm setup. Write 5–8 caption pairs per clip; render 2–3 (`variants`).
+
+## I. "The video is the proof" — a living explainer (75–150 s)
+Distilled from a long AI-workflow reel that people watch to the end. The text keeps pulling because the viewer is always owed something.
+1. **0–8 s** react to a popular claim or someone else's take (conflict), or a blunt "you" sentence that stings. *Everyone says X. I checked.*
+2. **8–14 s** respectful challenge + promise: "nothing against them, but here is how people who really do it…".
+3. **~15 s the reveal: this very video is the proof** (made with the method, or the viewer is caught in the effect right now). Everything after it is evidence.
+4. **A concession**: "the one thing they got right…" (credibility).
+5. **Steps or story beats, each with a why** ("why this tool? in my practice…"), linked by spoken transitions: "by the way", "moving on", "and the last thing".
+6. **A second reveal mid-way** (~45–65 s): "the voice you're hearing right now…", "you're still watching for the same reason…".
+7. **Numbers everywhere**: hours, counts, years, prices, percentages.
+8. **The product as a "by the way" inside a step**, never as the ending.
+9. **Objection → math** right before the end ("you'll say it's expensive: here is what one costs").
+10. **Low-pressure close** with a small twist, then one CTA in the caption.
 
 ---
 

@@ -5,6 +5,8 @@ description: The director of a reel made from the creator's own footage — runs
 
 # Reel director
 
+Short meme reels (own clip → cut on the drop → reaction meme, 8–12 s) skip this pipeline: use `meme-cut`.
+
 You are the director. The other skills are the crew: `reel-script` (writer), `footage-scout` (picks clips), `reel-storyboard` (shows the plan before any render), `reel-builder` (editor + motion graphics, `reelsmith build`), `talking-head-edit` (if the person talks to camera), `reel-capcut` (sound pass in CapCut). Your job is the decisions between them and the honest review at the end. Keep the creator's own time to about 10 minutes per reel: they approve the idea, the script and the result; you do the rest.
 
 First run `reelsmith doctor`; if anything is missing, `reelsmith setup`.
@@ -42,6 +44,8 @@ Once beats, clips and effects are chosen (sections 3–5), show the creator the 
 | Photo montage (zoom-through) | `look: memory` + `date` | A year in 1 second, receipts of the past |
 | Punch-ins (digital zoom) | `punch` | The accent word of a sentence (automatic) |
 | Zoom-through / whip transitions | `in: zoom` / `in: whip` | 4–6 key cuts: into a new chapter, into the product, into the ending |
+
+| Paper whiteboard | segment `board` (`tools/whiteboard` scene) | Explaining a mechanism, a study, a pipeline: hand-drawn diagram on paper, the camera glides from idea to idea; board subtitles dark with a green marker word |
 
 Not built into the engine yet (fine to do by hand in an editor): couch wall, UI world, phone mockup, green screen, paper cut, vertigo (dolly zoom), chart grow (exists in older per-reel pages).
 

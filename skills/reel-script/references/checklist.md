@@ -20,3 +20,4 @@
 - [ ] **CTA after the payoff, ≤ 3 s**, code word = a meaningful product word; then the reel ends, ideally with a last line that flows into the first (loop).
 - [ ] **On-screen cards paraphrase** the voice (key words), they don't repeat it word for word.
 - [ ] **Shortest complete story**: completion is compared with reels of the same length, padding never helps. TTS voices read slowly: plan for vo.speed 1.12–1.15.
+- [ ] **Living text** (long explainers, structure I): a reveal that turns the video itself into proof by ~15 s; a re-hook every 15–20 s (a question to the viewer, a second reveal, "by the way", "moving on"); a *why* behind every choice; a number in most sentences; one honest concession; the strongest objection answered with math before the end; spoken-language markers ("by the way", "well, and the last thing"), not written prose.

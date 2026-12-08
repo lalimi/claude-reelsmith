@@ -1,0 +1,24 @@
+{
+  "dur": 10, "canvas": {"w": 2400, "h": 2800},
+  "camera": [{"t": 0, "x": 620, "y": 900, "z": 1.0}, {"t": 4.5, "x": 1600, "y": 950, "z": 1.0, "move": 1.4}, {"t": 9.5, "x": 1450, "y": 1800, "z": 0.95, "move": 1.6}],
+  "items": [
+    {"type": "icon", "name": "mic", "t": 0.2, "d": 0.8, "x": 420, "y": 850, "size": 220},
+    {"type": "cross", "t": 1.1, "d": 0.4, "x": 420, "y": 850, "size": 230},
+    {"type": "text", "t": 0.7, "d": 0.7, "x": 420, "y": 1010, "text": "no more mic", "size": 50, "rot": -3},
+    {"type": "arrow", "t": 1.6, "d": 0.4, "from": [580, 850], "to": [780, 850]},
+    {"type": "app", "id": "tts", "t": 2.0, "x": 900, "y": 850, "size": 170, "bg": "#000", "glyph": "II", "color": "#fff", "label": "voice clone"},
+    {"type": "text", "t": 2.6, "d": 0.9, "x": 950, "y": 1080, "text": "3 hours of my speech → my voice", "size": 40},
+    {"type": "arrow", "t": 3.2, "d": 0.4, "from": "#tts:right", "to": [1300, 850]},
+    {"type": "wave", "t": 3.6, "d": 0.8, "x": 1620, "y": 850, "w": 520, "h": 120},
+    {"type": "circle", "t": 5.0, "d": 0.4, "x": 1520, "y": 850, "rx": 70, "ry": 66},
+    {"type": "circle", "t": 5.3, "d": 0.4, "x": 1730, "y": 850, "rx": 70, "ry": 66},
+    {"type": "icon", "name": "scissors", "t": 5.6, "d": 0.5, "x": 1620, "y": 700, "size": 90, "color": "red"},
+    {"type": "highlight", "t": 6.0, "x": 1620, "y": 1010, "w": 380, "h": 56},
+    {"type": "text", "t": 6.1, "d": 0.6, "x": 1620, "y": 1010, "text": "cuts by meaning", "size": 50, "font": "marker"},
+    {"type": "arrow", "t": 6.8, "d": 0.5, "from": [1500, 1100], "to": [1300, 1500], "bend": -0.15},
+    {"type": "icon", "name": "laptop", "t": 7.3, "d": 0.7, "x": 1250, "y": 1700, "size": 220},
+    {"type": "icon", "name": "cloud", "t": 7.8, "d": 0.6, "x": 1420, "y": 1580, "size": 120, "color": "#2b7de9"},
+    {"type": "icon", "name": "airdrop", "t": 8.3, "d": 0.7, "x": 1700, "y": 1900, "size": 180},
+    {"type": "cross", "t": 9.0, "d": 0.4, "x": 1700, "y": 1900, "size": 200}
+  ]
+}

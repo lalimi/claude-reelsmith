@@ -3,8 +3,7 @@
   "description": "Claude Code plugins by lalimi",
   "owner": {
     "name": "lalimi",
-    "url": "https://github.com/lalimi",
-    "email": "lali@blacksea.in.ua"
+    "url": "https://github.com/lalimi"
   },
   "plugins": [
     {
