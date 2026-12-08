@@ -10,6 +10,7 @@ Engine: `$(reelsmith root)/engine/` (`build.py`, `template.html`, `music.py`, `p
 ```bash
 reelsmith new reels/my-reel            # folder with src/, vo/ and a template reel.json
 reelsmith sheet reels/my-reel/src/*    # contact sheets → pick `ss` for every segment
+reelsmith check reels/my-reel          # instant: reel.json format + missing files (build runs it too)
 reelsmith build reels/my-reel --stills # ~1 min: frames, word timings, subtitles, out/qa_sheet.jpg
 reelsmith stills reels/my-reel 0.5,7.8,21.3   # extra check frames
 reelsmith build reels/my-reel          # full render (~4–5 min for 60 s)
@@ -28,8 +29,11 @@ Always run `--stills` first. It prints **RETENTION CHECKS** (evidence in `docs/r
 
 ## reel.json
 
+Format version 1, contract and full key list in `$(reelsmith root)/docs/reel-json.md`. Start the file with `"version": 1`. If `reelsmith check` or the build prints errors, fix every one; warnings about unknown keys usually mean a typo.
+
 ```json
 {
+  "version": 1,
   "vo": {"file": "vo/vo.mp3", "offset": 0.25, "speed": 1.07, "gaps": [[5.73, 0.8]]},
   "script": "I've been rewriting my guide for three months and yesterday I changed the cover font <em>for the fourth time</em>. …",
   "hook": {"tag": "the eternal-draft scenario", "lines": ["the guide is almost ready.", "<em>for three months now</em>"], "out": 5.55},
