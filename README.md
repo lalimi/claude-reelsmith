@@ -20,7 +20,7 @@ You approve an idea and a script. Claude writes it, voices it, picks fresh shots
 | ✂️ **reel-builder** | The editor + motion designer: one `reel.json` → finished 1080×1920 MP4 with subtitles, cards, effects, music and a −14 LUFS mix. |
 | 🗣 **talking-head-edit** | For videos where you talk to camera: cleans audio, cuts fillers, word-by-word captions, layout changes, UI cards. |
 | 😂 **meme-cut** | Short funny reels: your clip with a setup caption, a hard cut on the music drop, a reaction meme with the punchline (Instagram's own caption look). Writes the jokes, finds the drop, renders 3–5 caption variants at once: `reelsmith meme build`. Meme library: [docs/memes.md](docs/memes.md). |
-| 📝 **paper whiteboard** | The hand-drawn explainer look (ink handwriting, red marker, green highlighter, stickers, UI cards, a camera gliding over the board) rendered from a small JSON scene: `node tools/whiteboard/render.mjs scene.json board.mp4`. See [tools/whiteboard/README.md](tools/whiteboard/README.md). |
+| 📝 **paper whiteboard** | The hand-drawn explainer look (ink handwriting, pen-drawn icons, red marker, green highlighter, app tiles, photo stacks, a camera gliding over the board) from a small JSON scene, as a `board` segment right inside a reel or on its own: `node tools/whiteboard/render.mjs scene.json board.mp4`. See [tools/whiteboard/README.md](tools/whiteboard/README.md). |
 | 🔊 **reel-capcut** | Sends the reel to an editable **CapCut** draft with library sound effects on every transition, so you can swap music and sounds by ear. |
 
 **Engine effects** (all keys in `reel.json`, see [docs/effects.md](docs/effects.md)):
