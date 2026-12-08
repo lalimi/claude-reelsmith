@@ -50,7 +50,7 @@ Abstract shapes of the four reels the structures came from. Timings are typical 
 
 ## Worked example: "The eternal-draft scenario" (structure D)
 
-English adaptation of a Ukrainian reel written for a real product (a marketplace for digital products). The original Ukrainian script and its `reel.json` are in the repo's `examples/chernetka/`. Account: the founder's personal account. Voice-over over footage.
+English adaptation of a Ukrainian reel written for a real product (a marketplace for digital products). The original Ukrainian script and its `reel.json` are in the repo's `examples/chernetka/`. Account: a founder's personal account. Voice-over over footage.
 
 > I've spent three months rewriting my guide, and yesterday I changed the cover font for the <em>fourth time</em>. I won't sell until I hit <em>1,000 followers</em>, though two people already asked in my DMs where to buy. And when I dare, I'll charge <em>99</em> and give my best friend a discount. Because while it's a draft, nobody can say <em>no</em>. That's the eternal-draft scenario, and it's why Tanya from accounting has had a finished guide for <em>two years</em> and still lives paycheck to paycheck. The way out: announce a launch date in your stories before it's done, and set a price you're not ashamed to work for, not one you're not afraid to sell at. And remember, a draft is a <em>pie</em> you hide from guests while they fill up at the neighbor's. That's why I'm building [your product], a marketplace where you can list your guide and earn <em>from day one</em>. Living in drafts is a choice you can change <em>today</em>, so tell me in the comments how long yours has been waiting.
 

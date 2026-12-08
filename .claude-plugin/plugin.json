@@ -4,8 +4,7 @@
   "description": "Reels and TikToks from your own footage: script, voice, montage with motion effects, sound, cover and caption. Skills + a render engine + CapCut connector.",
   "author": {
     "name": "lalimi",
-    "url": "https://github.com/lalimi",
-    "email": "lali@blacksea.in.ua"
+    "url": "https://github.com/lalimi"
   },
   "homepage": "https://github.com/lalimi/claude-reelsmith",
   "repository": "https://github.com/lalimi/claude-reelsmith",

@@ -5,7 +5,7 @@ You approve an idea and a script. Claude writes it, voices it, picks fresh shots
 
 <p align="center"><img src="docs/img/demo.gif" width="240" alt="demo: cover story, typed prompt, picking fresh clips, word timeline, orbit text, counter"></p>
 
-▶ **[Watch the demo reel](https://github.com/lalimi/claude-reelsmith/releases/download/v0.2.1/reelsmith-demo-en.mp4)** — 27 s, English voice-over, the author's own clips, built with this repo ([reel.json](examples/demo-en/reel.json)). Also: [a 61 s Ukrainian reel](https://github.com/lalimi/claude-reelsmith/releases/download/v0.1.0/eternal-draft-demo.mp4) made the same way.
+▶ **[Watch the demo reel](https://github.com/lalimi/claude-reelsmith/releases/download/v0.2.1/reelsmith-demo-en.mp4)** — 27 s, English voice-over, the author's own clips, built with this repo ([reel.json](examples/demo-en/reel.json)).
 
 ---
 
@@ -95,7 +95,7 @@ This is free and open source, built in Ukraine 🇺🇦 by an indie founder. If 
   <sub>Scan with your phone camera or tap — any Visa / Mastercard, Apple Pay, Google Pay.</sub>
 </p>
 
-Built by **Lalita** ([@lali.mi](https://instagram.com/lali.mi)), founder of [BlackSea](https://blacksea.in.ua) — a marketplace for Ukrainian creators of digital products. Questions, ideas, collaborations: [lali@blacksea.in.ua](mailto:lali@blacksea.in.ua).
+Questions and ideas: [open an issue](https://github.com/lalimi/claude-reelsmith/issues).
 
 ## Credits & license
 MIT — see [LICENSE](LICENSE). Talking-head prep scripts adapted from [nicolapocock/claude-reel-editor](https://github.com/nicolapocock/claude-reel-editor) (MIT). Fonts under SIL OFL 1.1. Full list: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
