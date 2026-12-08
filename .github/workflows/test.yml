@@ -10,18 +10,22 @@ jobs:
     runs-on: ubuntu-24.04   # Playwright 1.56 has no Chromium build for newer Ubuntu
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
           cache: npm
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - name: System tools
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: ffmpeg (static build, no apt)
+        timeout-minutes: 5
+        run: |
+          curl -fsSL --retry 3 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz | tar -xJ -C "$RUNNER_TEMP"
+          echo "$(ls -d "$RUNNER_TEMP"/ffmpeg-*-static)" >> "$GITHUB_PATH"
       - name: Node + Chromium
-        run: npm ci && npx playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: npm ci && npx playwright install chromium
       - name: Python
         run: pip install "numpy>=1.26"
       - name: reel.json format
@@ -29,8 +33,9 @@ jobs:
           python3 -m unittest discover -v tests
           python3 engine/check.py examples/*/reel.json --no-files
       - name: Smoke build (generated clips + whiteboard)
+        timeout-minutes: 8
         run: tests/smoke.sh "$RUNNER_TEMP"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: smoke-output
